@@ -5,8 +5,3 @@
 coverage.*
 cover.out
 .DS_Store
-.bravros/
-.claude/
-CLAUDE.md
-AGENTS.md
-.planning/
