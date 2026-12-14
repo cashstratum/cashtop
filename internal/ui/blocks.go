@@ -55,8 +55,12 @@ func renderBlocks(ctx *Context, w, h, sel int) []string {
 			" "+kv(ctx, "best share", 16, fmtDiff(p.BestShare)+" of "+fmtDiff(p.NetworkDiff)),
 		)
 	}
-	keep := fitColumns(blockCols, w-1)
-	cols := growFlex(blockCols, keep, w-1)
+	bcols, idx := blockCols, []int(nil)
+	if ctx.Snap.ckpool() {
+		bcols, idx = colsWithout(blockCols, "finder")
+	}
+	keep := fitColumns(bcols, w-1)
+	cols := growFlex(bcols, keep, w-1)
 	hashW := cols[len(cols)-1].width
 	out = append(out, " "+tableHead(ctx, cols, keep))
 	lo, hi := window(len(bs), h-len(out), sel)
@@ -76,6 +80,9 @@ func renderBlocks(ctx *Context, w, h, sel int) []string {
 			shortWorker(b.Finder, ctx.sym.Ellipsis), b.Proto,
 			finderEffort(ctx, b, i != sel && !badBlock(b)), poolEffort(b), string(b.Status), conf,
 			fmtBCH(b.Reward), blockHash(b.Hash, hashW, ctx.sym.Ellipsis),
+		}
+		if idx != nil {
+			cells = pick(cells, idx)
 		}
 		row := tableRow(cols, keep, cells)
 		if i == sel {
@@ -113,6 +120,9 @@ func poolEffort(b BlockRow) string {
 
 // effortPair is the "finder x%   pool y%" line shown for one block.
 func effortPair(ctx *Context, b BlockRow) string {
+	if ctx.Snap.ckpool() {
+		return "pool " + poolEffort(b)
+	}
 	return "finder " + finderEffort(ctx, b, false) + "   pool " + poolEffort(b)
 }
 

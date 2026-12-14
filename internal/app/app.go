@@ -30,6 +30,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/cashstratum/cashtop/internal/celebrate"
+	"github.com/cashstratum/cashtop/internal/ckconf"
 	"github.com/cashstratum/cashtop/internal/events"
 	"github.com/cashstratum/cashtop/internal/feed"
 	"github.com/cashstratum/cashtop/internal/poolfmt"
@@ -103,6 +104,8 @@ type App struct {
 	rewards map[int64]int64
 	retries map[int64]retryState // failed reward lookups by height
 	hint    string
+	flav    poolfmt.FlavourDetector // evidence of the daemon family; under mu
+	btcPool bool                    // the pool address is bech32 Bitcoin
 
 	prop     bool  // the pool pays its miners pro rata
 	minersBP int64 // the miners' pot of a pro-rata pool, in basis points of the coinbase
@@ -203,6 +206,11 @@ func Open(cfg Config) (*App, error) {
 			a.chain = a.node
 		}
 	}
+	a.mu.Lock()
+	a.flav.ObserveLogName(a.logPath)
+	a.btcPool = poolfmt.IsBitcoinAddress(ckconf.LoadPoolAddress(cfg.Conf))
+	a.syncFlavourLocked()
+	a.mu.Unlock()
 	a.owner = solvecheck.LoadOwner(cfg.Conf)
 	a.prop = cfg.Conf != "" && IsProp(cfg.Conf)
 	a.minersBP = poolindex.DefaultMinersPotBP
@@ -280,6 +288,8 @@ func (a *App) event(text string, off int64, out *[]tea.Msg) {
 		return
 	}
 	a.mu.Lock()
+	a.flav.ObserveEvent(ev)
+	a.syncFlavourLocked()
 	switch ev.Kind {
 	case poolfmt.KindNetworkDiff:
 		if ev.Diff > 0 {
@@ -503,4 +513,20 @@ func hasBlock(msgs []tea.Msg) bool {
 		}
 	}
 	return false
+}
+
+// Flavour reports the daemon family detected so far; FlavourUnknown until
+// there is decisive evidence.
+func (a *App) Flavour() poolfmt.Flavour {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.flav.Flavour()
+}
+
+// syncFlavourLocked applies what the evidence implies for address keying:
+// a CKPool or bech32-Bitcoin pool keeps Base58 addresses verbatim, since
+// converting them to CashAddr would no longer match its users/<address>
+// files. a.mu must be held.
+func (a *App) syncFlavourLocked() {
+	poolfmt.SetLegacyVerbatim(a.btcPool || a.flav.Flavour() == poolfmt.FlavourCKPool)
 }

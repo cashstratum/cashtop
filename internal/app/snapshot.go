@@ -63,7 +63,8 @@ func (a *App) snapshot(withFeed bool) ui.Snapshot {
 	defer a.mu.Unlock()
 	st := a.stats
 	nd := a.networkDiffLocked()
-	s := ui.Snapshot{Taken: now}
+	s := ui.Snapshot{Taken: now, Flavour: a.flav.Flavour()}
+	ckpool := s.Flavour == poolfmt.FlavourCKPool
 
 	p := st.pool
 	s.Pool = ui.PoolCard{
@@ -240,13 +241,20 @@ func (a *App) snapshot(withFeed bool) ui.Snapshot {
 		s.Pool.Height = s.Network.Tip + 1
 	}
 
-	s.Round = roundInfo(v, st.users, nd)
+	if !ckpool {
+		// Upstream truncates each sharelog to its last share, so a round
+		// breakdown or share history built from them would be fiction.
+		s.Round = roundInfo(v, st.users, nd)
+	}
 	s.Round.Height = s.Pool.Height
 	if a.prop {
 		applyProp(&s, a.coinbase, a.minersBP)
 	}
 
 	from := max(len(st.recent)-ui.MaxShareDrops, 0)
+	if ckpool {
+		from = len(st.recent)
+	}
 	for _, sh := range st.recent[from:] {
 		t, _ := shareTime(sh)
 		s.Shares = append(s.Shares, ui.ShareDrop{Time: t, Worker: sh.WorkerName, Diff: sh.Diff, SDiff: sh.SDiff,

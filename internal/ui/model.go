@@ -575,6 +575,9 @@ func (m *Model) footer(ctx *Context, w int) string {
 	if m.opt.Caps.Glyphs == termcap.ASCII {
 		mode += " ascii"
 	}
+	if m.snap.ckpool() {
+		mode = "CKPool mode " + m.sym.Sep + " " + mode
+	}
 	return fit(t.Dim.Render(keys), w-len(mode)-1) + t.Dim.Render(mode+" ")
 }
 

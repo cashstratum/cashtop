@@ -313,6 +313,10 @@ func minerSection(ctx *Context, addr string) []string {
 			note = "  round best share " + fmtDiff(m.Best) + " (" + fmtOfNet(m.BestOfNet) + " of net)"
 		}
 	}
+	if s.ckpool() {
+		found := finderBlocks(s.Blocks, addr)
+		return append([]string{" " + kv(ctx, "blocks found", 33, itoa(len(found)))}, "")
+	}
 	out := []string{
 		" " + kv(ctx, "own effort this round", 33, own) + t.Dim.Render("  this address alone, percent of network difficulty"),
 		" " + kv(ctx, "share of the round", 33, pct) + t.Dim.Render(note),

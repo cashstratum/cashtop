@@ -12,13 +12,21 @@
 
 package ui
 
-import "time"
+import (
+	"time"
+
+	"github.com/cashstratum/cashtop/internal/poolfmt"
+)
 
 // Snapshot is everything the views render. It is plain data: a Provider
 // builds it from pool files and node RPC, the demo builds it from fixtures.
 // Zero values mean "unknown" and render as a dash.
 type Snapshot struct {
-	Taken      time.Time
+	Taken time.Time
+	// Flavour is the daemon family the data comes from. Unknown and
+	// CashStratum render everything; CKPool hides what only CashStratum
+	// produces.
+	Flavour    poolfmt.Flavour `json:",omitzero"`
 	Pool       PoolCard
 	Workers    []WorkerRow
 	Blocks     []BlockRow // newest first
@@ -318,3 +326,8 @@ type DrillDownMsg struct {
 	Data   DrillDown
 	Err    error
 }
+
+// ckpool reports whether the data comes from upstream CKPool, which never
+// writes reject analytics, luck, connect history, per-share sharelog history
+// or the difficulty-event lines.
+func (s *Snapshot) ckpool() bool { return s != nil && s.Flavour == poolfmt.FlavourCKPool }

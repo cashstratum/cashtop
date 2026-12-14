@@ -23,16 +23,33 @@ import (
 )
 
 // ErrNoRoot is returned when no pool install directory can be found.
-var ErrNoRoot = errors.New("pool directory not found; pass --root <dir> (the one holding logs/cashstratum.log)")
+var ErrNoRoot = errors.New("pool directory not found; pass --root <dir> (the one holding logs/cashstratum.log or logs/ckpool.log)")
 
-// hasLog reports whether dir holds the pool log: the default
-// logs/cashstratum.log, or the log the given conf would make the daemon write.
+// defaultLogs are the stock log names, in preference order: CashStratum's,
+// then upstream CKPool's.
+var defaultLogs = []string{"cashstratum.log", "ckpool.log"}
+
+// defaultLog returns the first stock log that exists under root/logs, or
+// root/logs/cashstratum.log when none does.
+func defaultLog(root string) string {
+	for _, n := range defaultLogs {
+		if p := filepath.Join(root, "logs", n); isFile(p) {
+			return p
+		}
+	}
+	return filepath.Join(root, "logs", defaultLogs[0])
+}
+
+// hasLog reports whether dir holds the pool log: a default logs/cashstratum.log
+// or logs/ckpool.log, or the log the given conf would make the daemon write.
 func hasLog(dir, conf string) bool {
 	if dir == "" {
 		return false
 	}
-	if isFile(filepath.Join(dir, "logs", "cashstratum.log")) {
-		return true
+	for _, n := range defaultLogs {
+		if isFile(filepath.Join(dir, "logs", n)) {
+			return true
+		}
 	}
 	p, ok := confLogPath(dir, conf)
 	return ok && isFile(p)
@@ -73,7 +90,8 @@ func confLogPath(root, conf string) (string, bool) {
 // ResolveLogPath picks the pool log to follow. An explicit path (--log) always
 // wins. Otherwise the log derived from the conf (see confLogPath) is used when
 // it exists, so an instance run under another name is still found; failing
-// that, the default <root>/logs/cashstratum.log.
+// that, the default <root>/logs/cashstratum.log, or <root>/logs/ckpool.log
+// when only that exists.
 func ResolveLogPath(root, conf, explicit string) string {
 	if explicit != "" {
 		if abs, err := filepath.Abs(explicit); err == nil {
@@ -84,7 +102,7 @@ func ResolveLogPath(root, conf, explicit string) string {
 	if p, ok := confLogPath(root, conf); ok && isFile(p) {
 		return p
 	}
-	return filepath.Join(root, "logs", "cashstratum.log")
+	return defaultLog(root)
 }
 
 // ResolveRoot finds the pool install directory and its configuration file.

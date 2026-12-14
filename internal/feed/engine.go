@@ -422,7 +422,12 @@ func (e *Engine) authRow(c ctx, msg string) (Row, bool) {
 	if t != "" {
 		tag = "  [" + t[1:] + "]"
 	}
-	return e.row(c, StyleConnect, "1;32", fmt.Sprintf("%s + %s%s  %s  d=%s%s", c.hms, wn, e.label(a), ip, d, tag)), true
+	// Upstream CKPool logs no starting difficulty; show none rather than "d=".
+	diff := ""
+	if d != "" {
+		diff = "  d=" + d
+	}
+	return e.row(c, StyleConnect, "1;32", fmt.Sprintf("%s + %s%s  %s%s%s", c.hms, wn, e.label(a), ip, diff, tag)), true
 }
 
 func (e *Engine) dropRow(c ctx, msg string) (Row, bool) {

@@ -191,3 +191,30 @@ func window(n, h, sel int) (int, int) {
 	hi := min(n, lo+h)
 	return lo, hi
 }
+
+// colsWithout returns cols minus the columns titled in drop, and the original
+// index of each column kept, for selecting the matching cells with pick.
+func colsWithout(cols []column, drop ...string) ([]column, []int) {
+	out := make([]column, 0, len(cols))
+	idx := make([]int, 0, len(cols))
+outer:
+	for i, c := range cols {
+		for _, d := range drop {
+			if c.title == d {
+				continue outer
+			}
+		}
+		out = append(out, c)
+		idx = append(idx, i)
+	}
+	return out, idx
+}
+
+// pick returns the cells at idx.
+func pick(cells []string, idx []int) []string {
+	out := make([]string, len(idx))
+	for i, j := range idx {
+		out[i] = cells[j]
+	}
+	return out
+}

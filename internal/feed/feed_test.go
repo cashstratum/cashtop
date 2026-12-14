@@ -418,3 +418,13 @@ func TestParityWithMonitorScript(t *testing.T) {
 	}
 	t.Logf("compared %d lines", compared)
 }
+
+func TestUpstreamAuthorisedWithoutDiff(t *testing.T) {
+	e := NewEngine(Config{})
+	got := runLines(e,
+		"[2026-01-01 00:00:05.000] Authorised client 2 192.0.2.10 worker "+addrA+".rig1 as user "+addrA,
+		"[2026-01-01 00:00:06.000] ZMQ block hash "+strings.Repeat("ab", 32))
+	if len(got) != 1 || got[0] != "00:00:05 + "+addrA+".rig1  192.0.2.10" {
+		t.Fatalf("got %q", got)
+	}
+}

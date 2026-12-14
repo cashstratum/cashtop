@@ -106,7 +106,13 @@ func renderWorkersShow(ctx *Context, w, h, sel int, showOff bool) []string {
 		return append(out, " "+t.Text.Render("No workers connected."), "",
 			" "+t.Dim.Render("Workers appear here once a miner authorises and submits a share."))
 	}
-	cols := withStateWidth(workerCols, stateWidth(ctx, ws))
+	wcols, idx := workerCols, []int(nil)
+	if ctx.Snap.ckpool() {
+		// Agent and difficulty come from the sharelogs, which upstream
+		// truncates to the last share.
+		wcols, idx = colsWithout(workerCols, "agent", "diff")
+	}
+	cols := withStateWidth(wcols, stateWidth(ctx, ws))
 	keep := fitColumns(cols, w-1)
 	out = append(out, " "+tableHead(ctx, cols, keep))
 	lo, hi := window(len(ws), h-len(out), sel)
@@ -126,6 +132,9 @@ func renderWorkersShow(ctx *Context, w, h, sel int, showOff bool) []string {
 			cur, badge + " " + tag, shortWorker(r.Name, ctx.sym.Ellipsis), shortAddr(r.Address, ctx.sym.Ellipsis), agentCell(ctx, r),
 			ctx.hash(r.Hashrate1m), ctx.longHash(r, r.Hashrate1h), ctx.longHash(r, r.Hashrate1d),
 			fmtDiff(r.Diff), fmtDiff(r.BestShare), last, workerState(ctx, r, st),
+		}
+		if idx != nil {
+			cells = pick(cells, idx)
 		}
 		row := tableRow(cols, keep, cells)
 		switch {
@@ -172,7 +181,7 @@ func stateLabel(ctx *Context, s WorkerState) string {
 // "off <ago> · <reason>" so the operator sees why it left.
 func workerState(ctx *Context, r WorkerRow, st WorkerState) string {
 	label := stateLabel(ctx, st)
-	if st != StateOff || !dropped(r) || ctx.stale() {
+	if st != StateOff || !dropped(r) || ctx.stale() || ctx.Snap.ckpool() {
 		return label
 	}
 	label += " " + ageSince(ctx.Now, r.Disconnected)

@@ -149,6 +149,14 @@ func (a *App) refreshFiles() {
 	}
 	a.mu.Lock()
 	a.stats = st
+	a.flav.ObservePool(st.pool)
+	for _, u := range st.users {
+		a.flav.ObserveUser(u.UserStats)
+		for _, w := range u.Worker {
+			a.flav.ObserveWorker(w)
+		}
+	}
+	a.syncFlavourLocked()
 	a.mu.Unlock()
 }
 

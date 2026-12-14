@@ -79,6 +79,12 @@ type Event struct {
 	Worker   string // full worker name, "address.rig"
 	Diff     float64
 
+	// AuthDiff is the starting difficulty of an Authorised line; not OK on
+	// upstream CKPool, whose line carries none. Endpoint is the ZMQ endpoint
+	// index of a ZMQ block line; not OK there for the same reason.
+	AuthDiff Opt[float64]
+	Endpoint Opt[int64]
+
 	// Password difficulty: Pinned is set when the line carries the "(pinned)"
 	// suffix; Requested is the value asked for when clamps changed it (0 if none).
 	Pinned    bool
@@ -112,13 +118,13 @@ type Event struct {
 }
 
 var (
-	reAuthorised = regexp.MustCompile(`^Authorised client (\S+) (\S+) worker (\S+) as user (\S+) with diff (-?\d+)$`)
+	reAuthorised = regexp.MustCompile(`^Authorised client (\S+) (\S+) worker (\S+) as user (\S+)(?: with diff (-?\d+))?$`)
 	reDropped    = regexp.MustCompile(`^Dropped client (\S+) (\S+) (?:user (\S+)|no user) worker (\S+)(.*)$`)
 	reDropSub    = regexp.MustCompile(`^Dropped (\S+) (\S+) with (\d+) subclients(.*)$`)
 	reUser       = regexp.MustCompile(`^User (.+?):(\{.*\})$`)
 	reWorker     = regexp.MustCompile(`^Worker (.+?):(\{.*\})$`)
 	reStored     = regexp.MustCompile(`^Stored (local|remote) workbase with (\d+) transactions$`)
-	reZMQ        = regexp.MustCompile(`^ZMQ block hash ([0-9a-f]{64}) from endpoint (\d+)$`)
+	reZMQ        = regexp.MustCompile(`^ZMQ block hash ([0-9a-f]{64})(?: from endpoint (\d+))?$`)
 	reNetDiff    = regexp.MustCompile(`^Network diff set to ([0-9.]+)(?: \(proxy \d+:\d+\))?$`)
 	reHashChg    = regexp.MustCompile(`^Block hash changed to ([0-9a-f]{64})$`)
 	rePossible   = regexp.MustCompile(`^Possible (stale share )?block solve diff ([0-9.eE+-]+) !$`)
@@ -200,9 +206,15 @@ func parseBody(body string) Event {
 		}
 	case "ZMQ":
 		if m := reZMQ.FindStringSubmatch(body); m != nil {
-			if n, ok := i64(m[2]); ok {
-				return Event{Kind: KindZMQBlock, Hash: m[1], Count: n}
+			ev := Event{Kind: KindZMQBlock, Hash: m[1]}
+			if m[2] != "" {
+				n, ok := i64(m[2])
+				if !ok {
+					return Event{}
+				}
+				ev.Count, ev.Endpoint = n, some(n)
 			}
+			return ev
 		}
 	case "Network":
 		if m := reNetDiff.FindStringSubmatch(body); m != nil {
@@ -302,11 +314,15 @@ func parseAuthorised(body string) Event {
 	if m == nil {
 		return Event{}
 	}
-	d, ok := f64(m[5])
-	if !ok {
-		return Event{}
+	ev := Event{Kind: KindAuthorised, ClientID: m[1], Address: m[2], Worker: m[3], User: m[4]}
+	if m[5] != "" {
+		d, ok := f64(m[5])
+		if !ok {
+			return Event{}
+		}
+		ev.Diff, ev.AuthDiff = d, some(d)
 	}
-	return Event{Kind: KindAuthorised, ClientID: m[1], Address: m[2], Worker: m[3], User: m[4], Diff: d}
+	return ev
 }
 
 func parseDropped(body string) Event {

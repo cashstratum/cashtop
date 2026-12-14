@@ -113,7 +113,9 @@ func renderDashboardSel(ctx *Context, w, h, sel int) []string {
 		kv(ctx, "height", 16, heightStr(p.Height)),
 		kv(ctx, "rejected", 16, rej),
 		kv(ctx, "last pool block", 16, lastPool),
-		kv(ctx, "top round", 16, topRound),
+	}
+	if !s.ckpool() {
+		pool = append(pool, kv(ctx, "top round", 16, topRound))
 	}
 
 	out := hjoin(
@@ -132,6 +134,11 @@ func renderDashboardSel(ctx *Context, w, h, sel int) []string {
 	rest := h - len(out)
 	if rest >= 4 {
 		half := (w - 1) / 2
+		if s.ckpool() {
+			// No sharelog round table: recent blocks take the whole row.
+			out = append(out, box(ctx, "Recent blocks", recentBlocks(ctx, w-2, rest-2, etaS), w, rest)...)
+			return out
+		}
 		out = append(out, hjoin(
 			box(ctx, roundTitle(ctx), roundTableSel(ctx, half-2, rest-2, sel), half, rest),
 			box(ctx, "Recent blocks", recentBlocks(ctx, w-1-half-2, rest-2, etaS), w-1-half, rest),
@@ -384,15 +391,23 @@ func recentBlocks(ctx *Context, w, h int, eta string) []string {
 			kv(ctx, "hunting for", 16, fmtCoarse(s.Pool.Runtime)),
 		}
 	}
-	keep := fitColumns(recentCols, w)
-	cols := growFlex(recentCols, keep, w)
+	rcols, idx := recentCols, []int(nil)
+	if s.ckpool() {
+		rcols, idx = colsWithout(recentCols, "finder")
+	}
+	keep := fitColumns(rcols, w)
+	cols := growFlex(rcols, keep, w)
 	out := []string{tableHead(ctx, cols, keep)}
 	for i, b := range s.Blocks {
 		if i >= h-1 {
 			break
 		}
-		row := tableRow(cols, keep, []string{itoa(b.Height), coarseAgo(ctx.Now, b.Time),
-			shortWorker(b.Finder, ctx.sym.Ellipsis), finderEffort(ctx, b, !badBlock(b)), poolEffort(b), statusStyled(ctx, b.Status, 9)})
+		cells := []string{itoa(b.Height), coarseAgo(ctx.Now, b.Time),
+			shortWorker(b.Finder, ctx.sym.Ellipsis), finderEffort(ctx, b, !badBlock(b)), poolEffort(b), statusStyled(ctx, b.Status, 9)}
+		if idx != nil {
+			cells = pick(cells, idx)
+		}
+		row := tableRow(cols, keep, cells)
 		out = append(out, row)
 	}
 	return out
