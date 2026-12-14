@@ -1,0 +1,45 @@
+# cashtop: a terminal dashboard for CashStratum and CKPool mining pools.
+# https://github.com/cashstratum/cashtop | https://cashstratum.com
+#
+# Copyright 2026 Shirleyson Kaisser
+#
+# This program is free software; you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the Free
+# Software Foundation; either version 3 of the License, or (at your option)
+# any later version.  See LICENSE for more details.
+
+version: 2
+
+project_name: cashtop
+
+builds:
+  - id: cashtop
+    main: ./cmd/cashtop
+    binary: cashtop
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w
+
+archives:
+  - id: cashtop
+    formats: [tar.gz]
+    name_template: "cashtop_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - packaging/systemd/*
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  use: git
+  filters:
+    exclude:
+      - "^📋"
+      - "^🧹"
+      - "^🧪"

@@ -1,0 +1,32 @@
+# cashtop: a terminal dashboard for CashStratum and CKPool mining pools.
+# https://github.com/cashstratum/cashtop | https://cashstratum.com
+#
+# Copyright 2026 Shirleyson Kaisser
+#
+# This program is free software; you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the Free
+# Software Foundation; either version 3 of the License, or (at your option)
+# any later version.  See LICENSE for more details.
+
+# System unit for the cashtop indexer. Install as /etc/systemd/system/cashtop-index.service.
+#
+# Set User= to the account that runs the cashtop dashboard: the cache lives in that
+# user's ~/.cache/cashtop, and the indexer needs read access to the pool's logs
+# folder (write access only if a pool has rotate = daily).
+# Adjust ExecStart if you installed the binary elsewhere (for example ~/.local/bin/cashtop).
+
+[Unit]
+Description=cashtop indexer (keeps the cashtop cache warm)
+After=network.target
+
+[Service]
+Type=simple
+User=CHANGE_ME
+ExecStart=/usr/local/bin/cashtop index
+Restart=always
+RestartSec=5
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target
