@@ -18,6 +18,10 @@ import (
 	"time"
 )
 
+// bulkBufSize is the write buffer of the bulk generator; a variable so a test
+// can shrink it and see each write reach the destination.
+var bulkBufSize = 1 << 20
+
 // GenerateLog writes prefixed log lines until at least sizeBytes bytes have
 // been produced (the final line may overshoot). The mix is dominated by User,
 // Pool, Authorised and Dropped lines. It returns the byte count written.
@@ -32,7 +36,7 @@ func GenerateLogSplit(w io.Writer, sizeBytes int64, seed uint64, split bool) (in
 	g := New(seed, FixtureStart)
 	g.split, g.verbose = split, split
 	g.SetUsers(300, 3)
-	bw := bufio.NewWriterSize(w, 1<<20)
+	bw := bufio.NewWriterSize(w, bulkBufSize)
 	var n int64
 	write := func(s string) error {
 		for _, p := range g.splitLines([]string{s}) {
