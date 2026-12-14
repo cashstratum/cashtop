@@ -56,14 +56,15 @@ func unix(o poolfmt.Opt[int64]) time.Time {
 }
 
 func (a *App) snapshot(withFeed bool) ui.Snapshot {
-	v := a.ix.Snapshot()
+	v := a.index().Snapshot()
 	now := a.cfg.Now()
 	lv := a.liveness(now)
+	status := a.indexStatus(v)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	st := a.stats
 	nd := a.networkDiffLocked()
-	s := ui.Snapshot{Taken: now, Flavour: a.flav.Flavour()}
+	s := ui.Snapshot{Taken: now, Flavour: a.flav.Flavour(), IndexStatus: status}
 	ckpool := s.Flavour == poolfmt.FlavourCKPool
 
 	p := st.pool

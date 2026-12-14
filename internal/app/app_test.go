@@ -527,7 +527,7 @@ func TestAddressKeyedByPayoutNotIP(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := open(t, dir)
-	if err := a.ix.Sync(); err != nil {
+	if err := a.index().Sync(); err != nil {
 		t.Fatal(err)
 	}
 	d := a.Address(payout)
@@ -721,7 +721,7 @@ func TestEnrichMissingBacksOffFailingHeights(t *testing.T) {
 	t.Cleanup(func() { a.Close() })
 
 	var heights []int64
-	for _, b := range a.ix.Snapshot().Blocks {
+	for _, b := range a.index().Snapshot().Blocks {
 		if b.Status == poolindex.StatusAccepted {
 			heights = append(heights, b.Height)
 		}
@@ -812,7 +812,7 @@ func TestBestSharesSinceLastBlock(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(nd, "0000000000000001.sharelog"), []byte(lines), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.ix.Sync(); err != nil {
+	if err := a.index().Sync(); err != nil {
 		t.Fatal(err)
 	}
 	s := a.Snapshot()
@@ -880,7 +880,7 @@ func TestRestartServesRewardsAndRoundFromCache(t *testing.T) {
 	}
 	a.enricher = &rewardNode{calls: map[int64]int{}}
 	a.enrichMissing(context.Background(), 100)
-	if err := a.ix.Sync(); err != nil {
+	if err := a.index().Sync(); err != nil {
 		t.Fatal(err)
 	}
 	accepted := 0
@@ -914,7 +914,7 @@ func TestRestartServesRewardsAndRoundFromCache(t *testing.T) {
 	g := fixturegen.New(21, fixturegen.FixtureStart.Add(24*time.Hour))
 	h := int(s.Blocks[0].Height) + 10
 	appendLog(t, tr.LogPath, g.BlockCluster(h, fixturegen.FullWorker(1, 0), "SV1"))
-	if err := b.ix.Sync(); err != nil {
+	if err := b.index().Sync(); err != nil {
 		t.Fatal(err)
 	}
 	if s := b.Snapshot(); len(s.BestShares) != 0 {
@@ -962,7 +962,7 @@ func TestLiveShareNewerThanPoolStatusKeptInLeaderboard(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(nd, "0000000000000001.sharelog"), []byte(bestLine(addr, "livebest", newBest, shareAt)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.ix.Sync(); err != nil {
+	if err := a.index().Sync(); err != nil {
 		t.Fatal(err)
 	}
 	s := a.Snapshot()
@@ -1012,7 +1012,7 @@ func TestFinderLuckOnFindAndBlockRows(t *testing.T) {
 	if found == nil || !found.FinderLuckOK || found.FinderLuck != 355.978196935985 {
 		t.Fatalf("live find %+v", found)
 	}
-	if err := a.ix.Sync(); err != nil {
+	if err := a.index().Sync(); err != nil {
 		t.Fatal(err)
 	}
 	var row *ui.BlockRow
@@ -1043,7 +1043,7 @@ func TestWorkerRowDropState(t *testing.T) {
 	drop := fmt.Sprintf("[2026-11-08 15:34:09.049] Dropped client 471 192.0.2.44 user %s worker %s  reason=peer_eof age=2360\n", user, w.Name)
 	appendLog(t, tr.LogPath, []string{auth, drop})
 	a.Step()
-	if err := a.ix.Sync(); err != nil {
+	if err := a.index().Sync(); err != nil {
 		t.Fatal(err)
 	}
 	want := poolfmt.ParseLine(drop).Time

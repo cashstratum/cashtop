@@ -26,15 +26,18 @@ type Snapshot struct {
 	// Flavour is the daemon family the data comes from. Unknown and
 	// CashStratum render everything; CKPool hides what only CashStratum
 	// produces.
-	Flavour    poolfmt.Flavour `json:",omitzero"`
-	Pool       PoolCard
-	Workers    []WorkerRow
-	Blocks     []BlockRow // newest first
-	Feed       []FeedRow  // oldest first
-	Network    NetworkInfo
-	BestShares []BestShare // highest first, best share per worker since the last block
-	Hashrates  []float64   // trailing pool hashrate series in H/s, oldest first
-	Shares     []ShareDrop // recent submits from the current height's sharelogs, newest last
+	Flavour poolfmt.Flavour `json:",omitzero"`
+	// IndexStatus says why the data may not be current, such as an index
+	// still catching up with the log; empty when it is.
+	IndexStatus string `json:",omitempty"`
+	Pool        PoolCard
+	Workers     []WorkerRow
+	Blocks      []BlockRow // newest first
+	Feed        []FeedRow  // oldest first
+	Network     NetworkInfo
+	BestShares  []BestShare // highest first, best share per worker since the last block
+	Hashrates   []float64   // trailing pool hashrate series in H/s, oldest first
+	Shares      []ShareDrop // recent submits from the current height's sharelogs, newest last
 
 	// Round is the current round's per-miner breakdown.
 	Round RoundInfo

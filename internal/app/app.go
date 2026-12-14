@@ -64,6 +64,18 @@ type Config struct {
 	NoNode bool // never contact the node (no RPC, no ZMQ)
 	Now    func() time.Time
 
+	// Mode is how the index relates to its cache; the zero value is
+	// poolindex.ModeAuto.
+	Mode poolindex.Mode
+	// Background makes Open return as soon as the cached snapshot is
+	// loaded: the index starts as a reader of the cache and the catch-up
+	// with the log runs in the background, after which the App switches to
+	// the up-to-date index (see CatchingUp). Ignored with Memory.
+	Background bool
+	// Headless opens only the index and the node: no feed, no events and
+	// no pool file stats. The indexer service uses it.
+	Headless bool
+
 	// ProcNet is the directory holding the kernel TCP tables; empty means
 	// /proc/net on Linux and no listener check elsewhere.
 	ProcNet string
@@ -77,7 +89,7 @@ type App struct {
 	cfg        Config
 	bestWarned map[string]bool
 	logPath    string
-	ix         *poolindex.Index
+	ixp        atomic.Pointer[poolindex.Index]
 	tl         *tail.Tailer
 	fe         *feed.Engine
 	join       poolfmt.Joiner
@@ -91,6 +103,20 @@ type App struct {
 	zmqSub   atomic.Pointer[zmqsub.Subscriber]
 	kick     chan struct{}
 	netBlks  atomic.Int64
+
+	// The catch-up of a Background open: catching is true until it ends,
+	// and caughtUp is closed then (nil without a background catch-up).
+	// ixMu orders the swap to the caught-up index against Close.
+	catching atomic.Bool
+	caughtUp chan struct{}
+	ixMu     sync.Mutex
+	isClosed bool
+
+	// Feed offsets are made monotonic across log rotations: each inode the
+	// feed tailer reads gets a base, so a new file's lines always sort after
+	// everything already seen (the events engine orders by offset).
+	bases map[uint64]int64
+	vEnd  int64
 
 	closed  sync.Once
 	mu      sync.Mutex
@@ -122,9 +148,12 @@ type logNet struct {
 	tipHashTime time.Time
 }
 
+// openIndex opens a pool index; tests replace it to hold an open back.
+var openIndex = poolindex.Open
+
 // Open opens the index, seeds the block-find dedupe set and positions the
-// log tailer at the index cursor, so nothing already in the log is ever
-// announced as new.
+// feed tailer at the end of the live log, so nothing already in the log is
+// ever announced as new.
 func Open(cfg Config) (*App, error) {
 	if cfg.Poll <= 0 {
 		cfg.Poll = 500 * time.Millisecond
@@ -148,55 +177,34 @@ func Open(cfg Config) (*App, error) {
 		cfg.Log = log.New(io.Discard, "", 0)
 	}
 	a := &App{cfg: cfg, logPath: ResolveLogPath(cfg.Root, cfg.Conf, cfg.LogPath),
-		kick: make(chan struct{}, 1), rewards: map[int64]int64{}, retries: map[int64]retryState{}}
+		kick: make(chan struct{}, 1), rewards: map[int64]int64{}, retries: map[int64]retryState{},
+		bases: map[uint64]int64{}}
 
 	if _, err := os.Stat(a.logPath); os.IsNotExist(err) {
 		cfg.Log.Printf("log file %s does not exist; if the daemon runs with another -n, pass --log", a.logPath)
 	}
 
-	ix, err := poolindex.Open(poolindex.Options{Root: cfg.Root, LogPath: a.logPath, CacheDir: cfg.CacheDir,
-		Memory: cfg.Memory, Tail: tail.Options{Poll: cfg.Poll}})
+	opt := poolindex.Options{Root: cfg.Root, LogPath: a.logPath, CacheDir: cfg.CacheDir,
+		Memory: cfg.Memory, Tail: tail.Options{Poll: cfg.Poll}, Mode: cfg.Mode}
+	background := cfg.Background && !cfg.Memory && !cfg.Headless && cfg.Mode != poolindex.ModeReader
+	if background {
+		// Reading the saved state is cheap; bringing it up to date with the
+		// log is not, so the screen starts from the cache.
+		opt.Mode = poolindex.ModeReader
+	}
+	ix, err := openIndex(opt)
 	if err != nil {
 		return nil, err
 	}
-	a.ix = ix
-	v := ix.Snapshot()
-	start := v.Cursor.Offset
+	a.ixp.Store(ix)
+	a.logOpen("open", ix)
 
-	seen := events.Heights(nil)
-	for _, b := range v.Blocks {
-		seen = append(seen, b.Height)
+	if !cfg.Headless {
+		if err := a.openFeed(ix.Snapshot()); err != nil {
+			ix.Close()
+			return nil, err
+		}
 	}
-	sources := []events.SeenSource{seen}
-	if f, err := os.Open(filepath.Join(cfg.Root, "solved-heights.idx")); err == nil {
-		sources = append(sources, events.SolvedHeightsSource(f))
-		f.Close()
-	}
-	if f, err := os.Open(filepath.Join(cfg.Root, "solves", "INDEX.tsv")); err == nil {
-		sources = append(sources, events.SolvesIndexSource(f))
-		f.Close()
-	}
-	// The cursor is where the next new line starts; the engine treats events
-	// at or before its start offset as history, so the boundary is one byte
-	// earlier or a solve on the very first new line would be swallowed.
-	a.ev = events.New(start-1, sources...)
-	// The finder's own effort needs the last per-user luck before the solve,
-	// which can sit far behind the backlog; the index remembers it.
-	a.ev.SeedLuck(v.LastLuck)
-	a.fe = feed.NewEngine(feed.Config{})
-	a.backlog(start)
-
-	cur := v.Cursor
-	var from *tail.Cursor
-	if cur.Inode != 0 {
-		from = &cur
-	}
-	tl, err := tail.New(a.logPath, from, tail.Options{Poll: cfg.Poll})
-	if err != nil {
-		ix.Close()
-		return nil, err
-	}
-	a.tl = tl
 
 	a.ports = stratumPorts(cfg.Conf)
 	if !cfg.NoNode && cfg.Conf != "" {
@@ -221,19 +229,107 @@ func Open(cfg Config) (*App, error) {
 		}
 		a.minersBP = bp
 	}
-	a.refreshFiles()
+	if !cfg.Headless {
+		a.refreshFiles()
+	}
+	if background {
+		a.caughtUp = make(chan struct{})
+		a.catching.Store(true)
+		opt.Mode = poolindex.ModeWriter
+		go a.catchUp(opt)
+	}
 	return a, nil
 }
 
-// backlog reads the log tail before the start offset so the feed and the
-// network fields are populated at once. Its events can never announce a
-// block: they sit at or before the engine's start offset.
-func (a *App) backlog(end int64) {
+// openFeed seeds the events engine and starts the feed tailer on the live
+// log: the last Backlog bytes are shown at once, and everything after the
+// current end of the file is new. The tailer follows the live log on its
+// own, whatever file the index cursor is in, and drains a renamed log.
+func (a *App) openFeed(v poolindex.View) error {
+	seen := events.Heights(nil)
+	for _, b := range v.Blocks {
+		seen = append(seen, b.Height)
+	}
+	sources := []events.SeenSource{seen}
+	if f, err := os.Open(filepath.Join(a.cfg.Root, "solved-heights.idx")); err == nil {
+		sources = append(sources, events.SolvedHeightsSource(f))
+		f.Close()
+	}
+	if f, err := os.Open(filepath.Join(a.cfg.Root, "solves", "INDEX.tsv")); err == nil {
+		sources = append(sources, events.SolvesIndexSource(f))
+		f.Close()
+	}
+	a.fe = feed.NewEngine(feed.Config{})
+
 	f, err := os.Open(a.logPath)
 	if err != nil {
-		return
+		// No log yet: everything the tailer reads once it appears is new.
+		a.ev = events.New(-1, sources...)
+		a.ev.SeedLuck(v.LastLuck)
+		tl, err := tail.New(a.logPath, nil, tail.Options{Poll: a.cfg.Poll})
+		if err != nil {
+			return err
+		}
+		a.tl = tl
+		return nil
 	}
-	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		f.Close()
+		return err
+	}
+	end := st.Size()
+	if ino := fileInode(st); ino != 0 {
+		a.bases[ino] = 0
+	}
+	a.vEnd = end
+	// The engine treats events at or before its start offset as history;
+	// the first new line starts at end, so the boundary is one byte earlier.
+	a.ev = events.New(end-1, sources...)
+	// The finder's own effort needs the last per-user luck before the solve,
+	// which can sit far behind the backlog; the index remembers it.
+	a.ev.SeedLuck(v.LastLuck)
+	a.backlog(f, end)
+	tl, err := tail.Follow(a.logPath, f, end, tail.Options{Poll: a.cfg.Poll})
+	if err != nil {
+		f.Close()
+		return err
+	}
+	a.tl = tl
+	return nil
+}
+
+// vOff maps a feed line's offset in its own file onto the monotonic feed
+// offset. A file seen for the first time starts after everything read so far.
+func (a *App) vOff(l tail.Line) int64 {
+	if l.Inode == 0 {
+		return l.Offset
+	}
+	base, ok := a.bases[l.Inode]
+	if !ok {
+		if len(a.bases) > 0 {
+			base = a.vEnd
+		}
+		if len(a.bases) >= 4 {
+			// Only the live file and the one being drained still matter.
+			lowest, low := uint64(0), int64(-1)
+			for ino, b := range a.bases {
+				if low < 0 || b < low {
+					lowest, low = ino, b
+				}
+			}
+			delete(a.bases, lowest)
+		}
+		a.bases[l.Inode] = base
+	}
+	a.vEnd = max(a.vEnd, base+l.End)
+	return base + l.Offset
+}
+
+// backlog reads the log tail before end from f so the feed and the network
+// fields are populated at once. Its events can never announce a block: they
+// sit at or before the engine's start offset.
+func (a *App) backlog(f *os.File, end int64) {
 	from := max(end-a.cfg.Backlog, 0)
 	buf := make([]byte, end-from)
 	n, _ := f.ReadAt(buf, from)
@@ -354,7 +450,7 @@ func (a *App) appendFeed(rows []ui.FeedRow) {
 func (a *App) Step() []tea.Msg {
 	var out []tea.Msg
 	n := 0
-	_ = a.tl.Poll(func(l tail.Line) { n++; a.line(l.Text, l.Offset, &out) })
+	_ = a.tl.Poll(func(l tail.Line) { n++; a.line(l.Text, a.vOff(l), &out) })
 	if n == 0 { // idle poll: release anything held waiting for a continuation
 		if rows := feedRows(a.fe.Flush()); len(rows) > 0 {
 			a.mu.Lock()
@@ -376,7 +472,7 @@ func (a *App) Run(ctx context.Context, send func(tea.Msg)) {
 	// App next never races an enrichment that is still writing.
 	var wg sync.WaitGroup
 	defer wg.Wait()
-	wg.Go(func() { a.ix.Run(ctx) })
+	wg.Go(func() { a.indexLoop(ctx) })
 	if a.node != nil {
 		wg.Go(func() { a.nodeLoop(ctx, send) })
 	}
@@ -385,8 +481,11 @@ func (a *App) Run(ctx context.Context, send func(tea.Msg)) {
 	}
 	poll := time.NewTicker(a.cfg.Poll)
 	stats := time.NewTicker(a.cfg.StatsEvery)
+	progress := time.NewTicker(time.Second)
 	defer poll.Stop()
 	defer stats.Stop()
+	defer progress.Stop()
+	ready := a.caughtUp
 	for {
 		select {
 		case <-ctx.Done():
@@ -395,12 +494,21 @@ func (a *App) Run(ctx context.Context, send func(tea.Msg)) {
 			msgs := a.Step()
 			Deliver(msgs, send)
 			if hasBlock(msgs) {
-				_ = a.ix.Sync()
+				_ = a.index().Sync()
 				send(ui.SnapshotMsg{Snapshot: a.snapshot(false)})
 			}
 		case <-stats.C:
 			a.refreshFiles()
 			send(ui.SnapshotMsg{Snapshot: a.snapshot(false)})
+		case <-progress.C:
+			if a.catching.Load() {
+				send(ui.SnapshotMsg{Snapshot: a.snapshot(false)})
+			}
+		case <-ready:
+			ready = nil
+			a.refreshFiles()
+			send(ui.SnapshotMsg{Snapshot: a.snapshot(false)})
+			a.poke()
 		}
 	}
 }
@@ -408,14 +516,19 @@ func (a *App) Run(ctx context.Context, send func(tea.Msg)) {
 // Snapshot implements ui.Provider; it includes the feed backlog.
 func (a *App) Snapshot() ui.Snapshot { return a.snapshot(true) }
 
-// Close releases the index lock and the log handle.
+// Close releases the index lock and the log handle. A catch-up still
+// running closes its index as soon as it ends.
 func (a *App) Close() error {
 	var err error
 	a.closed.Do(func() {
 		if a.tl != nil {
 			a.tl.Close()
 		}
-		err = a.ix.Close()
+		a.ixMu.Lock()
+		a.isClosed = true
+		ix := a.ixp.Load()
+		a.ixMu.Unlock()
+		err = ix.Close()
 	})
 	return err
 }

@@ -90,6 +90,7 @@ func cleanDrillJob(j *DrillJob) bool {
 func (s Snapshot) Clean() Snapshot {
 	cs(&s.Pool.LongestSessionName)
 	cs(&s.Pool.StaleReason)
+	cs(&s.IndexStatus)
 	s.Workers, _ = cleanRows(s.Workers, cleanWorker)
 	s.Blocks, _ = cleanRows(s.Blocks, cleanBlock)
 	s.Feed, _ = cleanRows(s.Feed, cleanFeed)

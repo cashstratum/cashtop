@@ -265,7 +265,7 @@ func (a *App) fillRecent(n *ui.NetworkInfo) {
 		return
 	}
 	mine := map[string]bool{}
-	for _, b := range a.ix.Snapshot().Blocks {
+	for _, b := range a.index().Snapshot().Blocks {
 		if b.Hash != "" && b.Status != poolindex.StatusOrphaned {
 			mine[b.Hash] = true
 		}

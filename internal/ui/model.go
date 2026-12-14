@@ -17,6 +17,7 @@ package ui
 import (
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -577,6 +578,12 @@ func (m *Model) footer(ctx *Context, w int) string {
 	}
 	if m.snap.ckpool() {
 		mode = "CKPool mode " + m.sym.Sep + " " + mode
+	}
+	if st := m.snap.IndexStatus; st != "" {
+		// Shown before the mode so it survives a narrow terminal's cut of
+		// the key list.
+		sw := utf8.RuneCountInString(st) + 3
+		return fit(t.Dim.Render(keys), w-len(mode)-1-sw) + t.Warn.Render(st) + t.Dim.Render(" "+m.sym.Sep+" "+mode+" ")
 	}
 	return fit(t.Dim.Render(keys), w-len(mode)-1) + t.Dim.Render(mode+" ")
 }

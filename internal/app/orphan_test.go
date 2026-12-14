@@ -61,7 +61,7 @@ func orphanApp(t *testing.T, rec string) (*App, int64) {
 	}
 	t.Cleanup(func() { a.Close() })
 	var h int64
-	for _, b := range a.ix.Snapshot().Blocks {
+	for _, b := range a.index().Snapshot().Blocks {
 		if b.Status == poolindex.StatusAccepted {
 			h = b.Height
 			break
@@ -70,14 +70,14 @@ func orphanApp(t *testing.T, rec string) (*App, int64) {
 	if h == 0 {
 		t.Skip("fixture has no accepted block")
 	}
-	a.ix.SetBlockHash(h, rec)
+	a.index().SetBlockHash(h, rec)
 	a.owner = solvecheck.Owner{Sig: "/mine/"}
 	a.net.Tip = int(h) + 1
 	return a, h
 }
 
 func blockAt(a *App, h int64) poolindex.Block {
-	for _, b := range a.ix.Snapshot().Blocks {
+	for _, b := range a.index().Snapshot().Blocks {
 		if b.Height == h {
 			return b
 		}
@@ -140,7 +140,7 @@ func TestCheckOrphansNodeErrorChangesNothing(t *testing.T) {
 // height is seen to be ours.
 func TestCheckOrphansRestoresOurBlock(t *testing.T) {
 	a, h := orphanApp(t, "ourhash")
-	a.ix.SetBlockStatus(h, poolindex.StatusOrphaned)
+	a.index().SetBlockStatus(h, poolindex.StatusOrphaned)
 	a.chain = &chainNode{hash: map[int64]string{h: "ourhash"}, script: map[string]string{"ourhash": "x/mine/x"}}
 	a.checkOrphans(context.Background(), 10)
 	if b := blockAt(a, h); b.Status != poolindex.StatusAccepted {

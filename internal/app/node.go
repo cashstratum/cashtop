@@ -15,6 +15,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -86,7 +87,7 @@ func (a *App) RefreshNode(ctx context.Context) {
 		n.MempoolTx, n.MempoolBytes = int(mp.Size), mp.Bytes
 	}
 	if n.Tip > 0 {
-		a.ix.SetTip(int64(n.Tip))
+		a.index().SetTip(int64(n.Tip))
 	}
 	a.mu.Lock()
 	n.ZMQLast, n.TemplateTime, n.TemplateTxs = a.net.ZMQLast, a.net.TemplateTime, a.net.TemplateTxs
@@ -113,10 +114,14 @@ func (a *App) nodeLoop(ctx context.Context, send func(tea.Msg)) {
 			send(m)
 		}
 		a.refreshRecent(ctx)
-		a.enrichMissing(ctx, enrichPerCycle)
-		if n := a.netBlks.Load(); n-checked >= int64(a.cfg.OrphanEvery) {
-			checked = n
-			a.checkOrphans(ctx, 10)
+		// While the index catches up its state is the cached one; what the
+		// node says is written to the index once it is current.
+		if !a.catching.Load() {
+			a.enrichMissing(ctx, enrichPerCycle)
+			if n := a.netBlks.Load(); n-checked >= int64(a.cfg.OrphanEvery) {
+				checked = n
+				a.checkOrphans(ctx, 10)
+			}
 		}
 		send(ui.SnapshotMsg{Snapshot: a.snapshot(false)})
 		select {
@@ -169,7 +174,7 @@ type retryState struct {
 
 // enrich fills the reward of one block from the node.
 func (a *App) enrich(height int64) error {
-	if a.enricher == nil {
+	if a.enricher == nil || a.catching.Load() {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*rpcTimeout)
@@ -194,9 +199,9 @@ func (a *App) enrich(height int64) error {
 		return nil
 	}
 	sats := int64(b.Reward*1e8 + 0.5)
-	a.ix.SetBlockReward(height, sats)
+	a.index().SetBlockReward(height, sats)
 	if owned || a.recordedHash(height) == "" {
-		a.ix.SetBlockHash(height, b.Hash)
+		a.index().SetBlockHash(height, b.Hash)
 	}
 	a.mu.Lock()
 	a.rewards[height] = sats
@@ -211,7 +216,7 @@ func (a *App) enrich(height int64) error {
 // older blocks, and the walk stops once enrichBudget of time is spent.
 func (a *App) enrichMissing(ctx context.Context, n int) {
 	start := time.Now()
-	for _, b := range a.ix.Snapshot().Blocks {
+	for _, b := range a.index().Snapshot().Blocks {
 		if n == 0 || ctx.Err() != nil || time.Since(start) >= enrichBudget {
 			return
 		}
@@ -237,7 +242,7 @@ func (a *App) enrichMissing(ctx context.Context, n int) {
 
 // recordedHash is the hash the index holds for a height; empty when none.
 func (a *App) recordedHash(height int64) string {
-	for _, b := range a.ix.Snapshot().Blocks {
+	for _, b := range a.index().Snapshot().Blocks {
 		if b.Height == height {
 			return b.Hash
 		}
@@ -256,7 +261,7 @@ func (a *App) checkOrphans(ctx context.Context, n int) {
 	a.mu.Lock()
 	tip := int64(a.net.Tip)
 	a.mu.Unlock()
-	for _, b := range a.ix.Snapshot().Blocks {
+	for _, b := range a.index().Snapshot().Blocks {
 		if n == 0 || ctx.Err() != nil {
 			return
 		}
@@ -267,7 +272,9 @@ func (a *App) checkOrphans(ctx context.Context, n int) {
 		n--
 		c, cancel := context.WithTimeout(ctx, rpcTimeout)
 		if byOwner {
-			if _, _, _, err := solvecheck.Settle(c, a.ix, a.chain, a.owner, b.Height, tip, b.Status); err != nil {
+			// A reader keeps its verdicts in memory; the cache owner
+			// records them.
+			if _, _, _, err := solvecheck.Settle(c, a.index(), a.chain, a.owner, b.Height, tip, b.Status); err != nil && !errors.Is(err, poolindex.ErrReadOnly) {
 				a.cfg.Log.Printf("block %d: settling: %v", b.Height, err)
 			}
 			cancel()
@@ -276,7 +283,7 @@ func (a *App) checkOrphans(ctx context.Context, n int) {
 		orphan, err := events.CheckOrphan(c, a.node, events.BlockFound{Height: b.Height, Hash: b.Hash})
 		cancel()
 		if err == nil && orphan {
-			a.ix.SetBlockStatus(b.Height, poolindex.StatusOrphaned)
+			a.index().SetBlockStatus(b.Height, poolindex.StatusOrphaned)
 		}
 	}
 }
@@ -285,10 +292,29 @@ func (a *App) checkOrphans(ctx context.Context, n int) {
 func (a *App) RewardsComplete() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	for _, b := range a.ix.Snapshot().Blocks {
+	for _, b := range a.index().Snapshot().Blocks {
 		if b.Status == poolindex.StatusAccepted && b.Reward == 0 && a.rewards[b.Height] == 0 {
 			return false
 		}
 	}
 	return true
+}
+
+// Maintain runs one pass of the node work that needs the cache owner: the
+// chain tip, missing block rewards and the orphan check of the newest
+// settled blocks. With the node unreachable it returns after one failed
+// call.
+func (a *App) Maintain(ctx context.Context) {
+	if a.node == nil {
+		return
+	}
+	a.RefreshNode(ctx)
+	a.mu.Lock()
+	up := a.net.RPCOK
+	a.mu.Unlock()
+	if !up {
+		return
+	}
+	a.enrichMissing(ctx, enrichPerCycle)
+	a.checkOrphans(ctx, 10)
 }

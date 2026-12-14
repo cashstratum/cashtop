@@ -166,7 +166,7 @@ const maxRecent = 4000
 // Address implements ui.AddressSource from the current height's sharelogs.
 func (a *App) Address(addr string) ui.AddressData {
 	key := poolfmt.NormalizeAddress(addr)
-	v := a.ix.Snapshot()
+	v := a.index().Snapshot()
 	a.mu.Lock()
 	st := a.stats
 	a.mu.Unlock()
@@ -266,7 +266,7 @@ func (a *App) DrillDown(height int) (ui.DrillDown, error) {
 		return d, nil
 	}
 	found := false
-	for _, b := range a.ix.Snapshot().Blocks {
+	for _, b := range a.index().Snapshot().Blocks {
 		if b.Height == int64(height) {
 			found = true
 		}
