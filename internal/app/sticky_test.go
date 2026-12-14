@@ -18,7 +18,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
 )
 
 // A new height whose sharelogs hold no line from a worker must not blank that

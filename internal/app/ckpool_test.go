@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
 )
 
 const ckHash = "000000000000000000011f2d0c0b5b9a9d3c5e1d1b4f6a7a8b9c0d1e2f3a4b5c"

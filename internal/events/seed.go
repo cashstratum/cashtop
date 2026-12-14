@@ -15,7 +15,7 @@ package events
 import (
 	"io"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
 )
 
 // SeedLuck sets the newest known per-user luck, keyed by payout address with

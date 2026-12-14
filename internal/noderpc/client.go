@@ -28,7 +28,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/ckconf"
+	"github.com/cashstratum/cashtop/v2/internal/ckconf"
 )
 
 // DefaultTimeout bounds a single RPC call made by a client built with New.

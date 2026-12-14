@@ -12,7 +12,7 @@
 
 package poolfmt
 
-import "github.com/cashstratum/cashtop/internal/textsafe"
+import "github.com/cashstratum/cashtop/v2/internal/textsafe"
 
 // The pool's files carry strings that miners chose (worker names, user
 // agents) and, in files written by older pools, may hold control bytes or

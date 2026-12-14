@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 var now = time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)

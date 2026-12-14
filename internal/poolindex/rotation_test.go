@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolindex/tail"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex/tail"
 )
 
 func readAll(t *testing.T, p string) string {

@@ -20,8 +20,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/rotate"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/rotate"
 )
 
 // ServicePool is one pool the indexer service keeps warm.

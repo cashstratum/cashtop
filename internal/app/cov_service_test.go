@@ -22,9 +22,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/rotate"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/rotate"
 )
 
 // serviceFor opens a headless cache-owner app on the fixture and wraps it

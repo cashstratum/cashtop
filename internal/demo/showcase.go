@@ -20,9 +20,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
-	"github.com/cashstratum/cashtop/internal/poolfmt"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 // ShowcaseNow is the clock the showcase profile is anchored at when the

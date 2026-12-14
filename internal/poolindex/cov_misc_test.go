@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
 )
 
 func TestFeedLongLinesInRotatedMember(t *testing.T) {

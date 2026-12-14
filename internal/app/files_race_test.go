@@ -19,7 +19,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
 )
 
 // snapshot runs on the node loop while refreshFiles runs on the main loop;

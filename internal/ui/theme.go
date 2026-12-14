@@ -17,7 +17,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/cashstratum/cashtop/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
 )
 
 // Theme holds the styles of one colour scheme.

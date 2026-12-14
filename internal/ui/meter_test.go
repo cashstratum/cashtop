@@ -20,7 +20,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/golden"
 
-	"github.com/cashstratum/cashtop/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
 )
 
 func testCtx(ascii, motion bool, frame int) *Context {

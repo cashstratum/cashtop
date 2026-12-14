@@ -1,4 +1,4 @@
-module github.com/cashstratum/cashtop
+module github.com/cashstratum/cashtop/v2
 
 go 1.26.1
 

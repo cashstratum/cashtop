@@ -24,10 +24,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/cashstratum/cashtop/internal/ckconf"
-	"github.com/cashstratum/cashtop/internal/noderpc"
-	"github.com/cashstratum/cashtop/internal/poolfmt"
-	"github.com/cashstratum/cashtop/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/ckconf"
+	"github.com/cashstratum/cashtop/v2/internal/noderpc"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
 )
 
 // Owner says which coinbases are this pool's: the PROP pool pays its

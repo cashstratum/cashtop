@@ -16,8 +16,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cashstratum/cashtop/internal/events"
-	"github.com/cashstratum/cashtop/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/events"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
 )
 
 var blk = events.BlockFound{Height: 900123, Finder: "addr.rig1", Reward: 3.125, HasReward: true}

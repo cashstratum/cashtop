@@ -17,9 +17,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/cashstratum/cashtop/internal/noderpc"
-	"github.com/cashstratum/cashtop/internal/poolfmt"
-	"github.com/cashstratum/cashtop/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/noderpc"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
 )
 
 type fakeNode struct {

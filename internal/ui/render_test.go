@@ -20,10 +20,10 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/cashstratum/cashtop/internal/demo"
-	"github.com/cashstratum/cashtop/internal/fixturegen"
-	"github.com/cashstratum/cashtop/internal/termcap"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/demo"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 // cashAddrRE matches a bare CashAddr of 42 characters, or 61 for a P2SH32.

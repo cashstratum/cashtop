@@ -30,9 +30,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 // fakeNode answers the JSON-RPC calls the app makes. Blocks form a chain

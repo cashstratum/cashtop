@@ -16,7 +16,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/cashstratum/cashtop/internal/cashaddr"
+	"github.com/cashstratum/cashtop/v2/internal/cashaddr"
 )
 
 // legacyVerbatim keeps Base58 addresses as written instead of re-encoding them

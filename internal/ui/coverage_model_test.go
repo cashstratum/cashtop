@@ -21,8 +21,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
-	"github.com/cashstratum/cashtop/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
 )
 
 // covProv is a Provider over fixed data.

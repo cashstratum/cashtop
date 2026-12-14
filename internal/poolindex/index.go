@@ -30,9 +30,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/logset"
-	"github.com/cashstratum/cashtop/internal/poolfmt"
-	"github.com/cashstratum/cashtop/internal/poolindex/tail"
+	"github.com/cashstratum/cashtop/v2/internal/logset"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex/tail"
 )
 
 // Options configures Open.

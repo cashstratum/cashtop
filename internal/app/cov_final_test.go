@@ -22,11 +22,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
-	"github.com/cashstratum/cashtop/internal/poolfmt"
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/solvecheck"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/solvecheck"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 // A full-size chunk with no continuation is held through the poll that read

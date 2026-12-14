@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
-	"github.com/cashstratum/cashtop/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
 )
 
 // The pool's best share is a truncated integer while the logged difficulty

@@ -20,10 +20,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/pooltags"
-	"github.com/cashstratum/cashtop/internal/rpc"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/pooltags"
+	"github.com/cashstratum/cashtop/v2/internal/rpc"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 // netTrack follows the chain tip: when it last moved, the difficulty of the

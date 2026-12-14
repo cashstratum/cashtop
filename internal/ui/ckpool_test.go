@@ -18,7 +18,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
 )
 
 func plainJoin(lines []string) string {

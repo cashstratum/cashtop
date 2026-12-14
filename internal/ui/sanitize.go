@@ -14,7 +14,7 @@ package ui
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/cashstratum/cashtop/internal/textsafe"
+	"github.com/cashstratum/cashtop/v2/internal/textsafe"
 )
 
 // Worker names, user agents and other strings in a snapshot may come from

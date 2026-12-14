@@ -19,7 +19,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
 )
 
 func TestModelUpdateMessages(t *testing.T) {

@@ -20,8 +20,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/cashstratum/cashtop/internal/events"
-	"github.com/cashstratum/cashtop/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/events"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
 )
 
 const (

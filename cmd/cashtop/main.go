@@ -35,12 +35,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/cashstratum/cashtop/internal/app"
-	"github.com/cashstratum/cashtop/internal/config"
-	"github.com/cashstratum/cashtop/internal/demo"
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/termcap"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/app"
+	"github.com/cashstratum/cashtop/v2/internal/config"
+	"github.com/cashstratum/cashtop/v2/internal/demo"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 const version = "2.0.0"

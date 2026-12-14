@@ -27,11 +27,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
-	"github.com/cashstratum/cashtop/internal/poolfmt"
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/rpc"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/rpc"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 func tree(t *testing.T, solves bool) (*fixturegen.Tree, string) {

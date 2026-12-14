@@ -28,13 +28,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/cashstratum/cashtop/internal/events"
-	"github.com/cashstratum/cashtop/internal/feed"
-	"github.com/cashstratum/cashtop/internal/poolfmt"
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/poolindex/tail"
-	"github.com/cashstratum/cashtop/internal/termcap"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/events"
+	"github.com/cashstratum/cashtop/v2/internal/feed"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex/tail"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 func TestFeedTagCoversEveryStyle(t *testing.T) {

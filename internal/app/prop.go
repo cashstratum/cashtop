@@ -19,8 +19,8 @@ import (
 	"math"
 	"os"
 
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 // propFeePct is the pool fee that marks a pro-rata pool: half of every

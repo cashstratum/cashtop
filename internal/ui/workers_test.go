@@ -19,7 +19,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
 )
 
 func TestClassifyDroppedIsOffAtOnce(t *testing.T) {

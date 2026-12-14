@@ -20,7 +20,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
 )
 
 func init() { addressPage = func(addr string) Page { return &addressView{addr: addr} } }

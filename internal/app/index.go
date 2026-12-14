@@ -19,8 +19,8 @@ import (
 	"os"
 	"syscall"
 
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
 )
 
 // index is the pool index currently serving the App. A background open

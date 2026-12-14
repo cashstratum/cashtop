@@ -15,7 +15,7 @@ package events
 import (
 	"context"
 
-	"github.com/cashstratum/cashtop/internal/rpc"
+	"github.com/cashstratum/cashtop/v2/internal/rpc"
 )
 
 // Node is the read-only RPC surface used to enrich and re-check a find.

@@ -24,9 +24,9 @@ import (
 	"github.com/charmbracelet/x/exp/golden"
 	"github.com/charmbracelet/x/exp/teatest/v2"
 
-	"github.com/cashstratum/cashtop/internal/demo"
-	"github.com/cashstratum/cashtop/internal/termcap"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/demo"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 var fixedNow = time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)

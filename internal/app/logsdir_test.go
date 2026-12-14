@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
 )
 
 func TestLogsDirDefault(t *testing.T) {

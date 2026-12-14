@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/ckconf"
+	"github.com/cashstratum/cashtop/v2/internal/ckconf"
 )
 
 // reply starts a server that answers every request with body and records the

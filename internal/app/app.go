@@ -29,19 +29,19 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/cashstratum/cashtop/internal/celebrate"
-	"github.com/cashstratum/cashtop/internal/ckconf"
-	"github.com/cashstratum/cashtop/internal/events"
-	"github.com/cashstratum/cashtop/internal/feed"
-	"github.com/cashstratum/cashtop/internal/logset"
-	"github.com/cashstratum/cashtop/internal/poolfmt"
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/poolindex/tail"
-	"github.com/cashstratum/cashtop/internal/rpc"
-	"github.com/cashstratum/cashtop/internal/solvecheck"
-	"github.com/cashstratum/cashtop/internal/termcap"
-	"github.com/cashstratum/cashtop/internal/ui"
-	"github.com/cashstratum/cashtop/internal/zmqsub"
+	"github.com/cashstratum/cashtop/v2/internal/celebrate"
+	"github.com/cashstratum/cashtop/v2/internal/ckconf"
+	"github.com/cashstratum/cashtop/v2/internal/events"
+	"github.com/cashstratum/cashtop/v2/internal/feed"
+	"github.com/cashstratum/cashtop/v2/internal/logset"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex/tail"
+	"github.com/cashstratum/cashtop/v2/internal/rpc"
+	"github.com/cashstratum/cashtop/v2/internal/solvecheck"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/zmqsub"
 )
 
 // Config configures an App.

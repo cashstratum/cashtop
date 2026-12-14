@@ -30,8 +30,8 @@ import (
 	_ "github.com/charmbracelet/harmonica"
 	_ "github.com/charmbracelet/x/exp/teatest/v2"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 func TestParseFlags(t *testing.T) {

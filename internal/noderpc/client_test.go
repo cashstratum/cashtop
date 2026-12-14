@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/ckconf"
+	"github.com/cashstratum/cashtop/v2/internal/ckconf"
 )
 
 func endpointFor(t *testing.T, srv *httptest.Server) *ckconf.BtcdEndpoint {

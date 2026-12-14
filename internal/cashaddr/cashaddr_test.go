@@ -19,7 +19,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
 )
 
 // encode is an independent test-side encoder supporting both address types.

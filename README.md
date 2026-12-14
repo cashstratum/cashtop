@@ -73,7 +73,7 @@ Other ways to install:
 <summary><strong>Go toolchain</strong></summary>
 
 ```sh
-go install github.com/cashstratum/cashtop/cmd/cashtop@latest
+go install github.com/cashstratum/cashtop/v2/cmd/cashtop@latest
 ```
 
 </details>

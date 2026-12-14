@@ -16,7 +16,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
 )
 
 // OnlineWindow is how recent an address's last accepted share must be for

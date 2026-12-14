@@ -24,8 +24,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/ckconf"
-	"github.com/cashstratum/cashtop/internal/noderpc"
+	"github.com/cashstratum/cashtop/v2/internal/ckconf"
+	"github.com/cashstratum/cashtop/v2/internal/noderpc"
 )
 
 var allowed = map[string]bool{

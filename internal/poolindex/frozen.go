@@ -25,7 +25,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
 )
 
 // The round store keeps one immutable record per solve, outside the index

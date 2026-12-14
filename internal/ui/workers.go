@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/termcap"
-	"github.com/cashstratum/cashtop/internal/ui/glyphs"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/ui/glyphs"
 )
 
 // sortedWorkers orders live workers first, then by hashrate, then by name.

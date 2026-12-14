@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/textsafe"
+	"github.com/cashstratum/cashtop/v2/internal/textsafe"
 )
 
 // Style classifies a row for theming. Code carries the exact SGR parameters

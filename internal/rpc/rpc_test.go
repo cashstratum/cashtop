@@ -24,8 +24,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/cashstratum/cashtop/internal/ckconf"
-	"github.com/cashstratum/cashtop/internal/noderpc"
+	"github.com/cashstratum/cashtop/v2/internal/ckconf"
+	"github.com/cashstratum/cashtop/v2/internal/noderpc"
 )
 
 func server(t *testing.T, results map[string]string) (*Client, *int32) {

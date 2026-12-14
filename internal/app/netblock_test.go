@@ -18,12 +18,12 @@ import (
 	"path/filepath"
 
 	"context"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/fixturegen"
-	"github.com/cashstratum/cashtop/internal/rpc"
+	"github.com/cashstratum/cashtop/v2/internal/fixturegen"
+	"github.com/cashstratum/cashtop/v2/internal/rpc"
 )
 
 func fakeHeaders(t0 time.Time) func(context.Context, string) (rpc.HeaderDiff, error) {

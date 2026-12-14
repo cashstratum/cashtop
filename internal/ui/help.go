@@ -15,8 +15,8 @@ package ui
 import (
 	"fmt"
 
-	"github.com/cashstratum/cashtop/internal/termcap"
-	"github.com/cashstratum/cashtop/internal/ui/glyphs"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/ui/glyphs"
 )
 
 // helpLines is the whole help text; the screen scrolls when it does not fit.

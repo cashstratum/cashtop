@@ -22,9 +22,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/solvecheck"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/solvecheck"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 func TestParseListenSkipsMalformedAddresses(t *testing.T) {

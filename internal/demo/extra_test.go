@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
-	"github.com/cashstratum/cashtop/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
 )
 
 func TestNewDefaultsClock(t *testing.T) {

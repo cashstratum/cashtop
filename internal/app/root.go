@@ -19,7 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/cashstratum/cashtop/internal/ckconf"
+	"github.com/cashstratum/cashtop/v2/internal/ckconf"
 )
 
 // ErrNoRoot is returned when no pool install directory can be found.

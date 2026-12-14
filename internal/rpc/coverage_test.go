@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cashstratum/cashtop/internal/ckconf"
+	"github.com/cashstratum/cashtop/v2/internal/ckconf"
 )
 
 func TestAllowedEveryMethod(t *testing.T) {

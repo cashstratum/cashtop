@@ -15,7 +15,7 @@ package ui
 import (
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
 )
 
 // Snapshot is everything the views render. It is plain data: a Provider

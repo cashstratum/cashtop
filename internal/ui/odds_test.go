@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/termcap"
+	"github.com/cashstratum/cashtop/v2/internal/termcap"
 )
 
 func near(a, b, tol float64) bool { return math.Abs(a-b) <= tol }

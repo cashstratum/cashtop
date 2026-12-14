@@ -18,7 +18,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/cashstratum/cashtop/internal/textsafe"
+	"github.com/cashstratum/cashtop/v2/internal/textsafe"
 )
 
 // RejectBuckets counts rejected shares by cause.

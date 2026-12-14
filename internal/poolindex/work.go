@@ -23,7 +23,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cashstratum/cashtop/internal/poolfmt"
+	"github.com/cashstratum/cashtop/v2/internal/poolfmt"
 )
 
 // logsDir is the folder the sharelog height directories live in.

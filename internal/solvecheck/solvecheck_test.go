@@ -18,7 +18,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/cashstratum/cashtop/internal/noderpc"
+	"github.com/cashstratum/cashtop/v2/internal/noderpc"
 )
 
 func writeConf(t *testing.T, body string) string {

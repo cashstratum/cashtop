@@ -23,13 +23,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/cashstratum/cashtop/internal/ckconf"
-	"github.com/cashstratum/cashtop/internal/events"
-	"github.com/cashstratum/cashtop/internal/poolindex"
-	"github.com/cashstratum/cashtop/internal/rpc"
-	"github.com/cashstratum/cashtop/internal/solvecheck"
-	"github.com/cashstratum/cashtop/internal/ui"
-	"github.com/cashstratum/cashtop/internal/zmqsub"
+	"github.com/cashstratum/cashtop/v2/internal/ckconf"
+	"github.com/cashstratum/cashtop/v2/internal/events"
+	"github.com/cashstratum/cashtop/v2/internal/poolindex"
+	"github.com/cashstratum/cashtop/v2/internal/rpc"
+	"github.com/cashstratum/cashtop/v2/internal/solvecheck"
+	"github.com/cashstratum/cashtop/v2/internal/ui"
+	"github.com/cashstratum/cashtop/v2/internal/zmqsub"
 )
 
 const rpcTimeout = 3 * time.Second
