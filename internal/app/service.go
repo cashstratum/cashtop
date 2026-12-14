@@ -28,6 +28,7 @@ import (
 type ServicePool struct {
 	Name    string
 	Root    string // pool root; the cache is keyed by it, as for the dashboard
+	LogsDir string // logs folder; empty means <Root>/logs
 	Conf    string // pool configuration; empty disables the node work
 	LogPath string // live pool log; empty resolves it from Root and Conf
 
@@ -88,7 +89,7 @@ func RunService(ctx context.Context, o ServiceOptions) error {
 	}
 	var pools []*servicePool
 	for _, p := range o.Pools {
-		a, err := Open(Config{Root: p.Root, Conf: p.Conf, LogPath: p.LogPath, Mode: poolindex.ModeWriter,
+		a, err := Open(Config{Root: p.Root, LogsDir: p.LogsDir, Conf: p.Conf, LogPath: p.LogPath, Mode: poolindex.ModeWriter,
 			Headless: true, NoNode: o.NoNode, Poll: o.Poll, Now: o.Now})
 		if errors.Is(err, poolindex.ErrLocked) {
 			o.Logf("pool=%s another indexer is running for %s; skipping it", p.Name, p.Name)

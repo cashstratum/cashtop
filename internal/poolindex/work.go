@@ -26,7 +26,13 @@ import (
 	"github.com/cashstratum/cashtop/internal/poolfmt"
 )
 
-func (ix *Index) logsDir() string { return filepath.Join(ix.opt.Root, "logs") }
+// logsDir is the folder the sharelog height directories live in.
+func (ix *Index) logsDir() string {
+	if ix.opt.LogsDir != "" {
+		return ix.opt.LogsDir
+	}
+	return filepath.Join(ix.opt.Root, "logs")
+}
 
 // syncWork adds the accepted diff of new sharelog lines in the newest height
 // directory to the per-address sums. A new height starts the sums over.

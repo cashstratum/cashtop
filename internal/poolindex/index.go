@@ -39,6 +39,9 @@ import (
 type Options struct {
 	// Root is the pool install directory (the one holding logs/).
 	Root string
+	// LogsDir is the folder holding the pool's sharelog height directories,
+	// users/ and pool/. Empty means <Root>/logs.
+	LogsDir string
 	// LogPath overrides <Root>/logs/cashstratum.log.
 	LogPath string
 	// CacheDir overrides the cache location ($XDG_CACHE_HOME/cashtop/<hash>).
@@ -205,8 +208,11 @@ func canonicalRoot(root string) string {
 // (ModeAuto, ModeReader) or ErrLocked (ModeWriter).
 func Open(opt Options) (*Index, error) {
 	start := time.Now()
+	if opt.LogsDir == "" {
+		opt.LogsDir = filepath.Join(opt.Root, "logs")
+	}
 	if opt.LogPath == "" {
-		opt.LogPath = filepath.Join(opt.Root, "logs", "cashstratum.log")
+		opt.LogPath = filepath.Join(opt.LogsDir, "cashstratum.log")
 	}
 	if opt.WorkEvery <= 0 {
 		opt.WorkEvery = 5 * time.Second

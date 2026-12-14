@@ -202,6 +202,7 @@ func TestRoundDirsAndSharelogsIn(t *testing.T) {
 		t.Fatalf("open-ended: %v", got)
 	}
 	ix.opt.Root = filepath.Join(p.root, "nowhere")
+	ix.opt.LogsDir = ""
 	if ix.roundDirs(0, false, -1) != nil {
 		t.Fatal("missing logs dir")
 	}

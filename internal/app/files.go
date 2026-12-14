@@ -80,7 +80,7 @@ func readRetry[T any](path string, parse func(io.Reader) (T, error), ok func(T) 
 // refreshFiles rereads users/*, pool.status and the newest sharelog
 // directory. Failed reads keep the previous values.
 func (a *App) refreshFiles() {
-	logs := filepath.Join(a.cfg.Root, "logs")
+	logs := a.cfg.logsDir()
 	a.mu.Lock()
 	st := a.stats
 	a.mu.Unlock()
@@ -260,7 +260,7 @@ func (a *App) DrillDown(height int) (ui.DrillDown, error) {
 	name := fmt.Sprintf("%08x", height)
 	nd := a.networkDiff()
 	d := ui.DrillDown{Height: height, Dir: name, NetworkDiff: nd}
-	dir := filepath.Join(a.cfg.Root, "logs", name)
+	dir := filepath.Join(a.cfg.logsDir(), name)
 	files, err := filepath.Glob(filepath.Join(dir, "*.sharelog"))
 	if err != nil || len(files) == 0 {
 		return d, nil

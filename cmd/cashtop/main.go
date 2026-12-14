@@ -249,6 +249,11 @@ type env struct {
 	tty bool
 	// signals ends a long-running command; nil means SIGINT and SIGTERM.
 	signals func(context.Context) (context.Context, context.CancelFunc)
+	// programOpts are extra bubbletea options (input, output, context);
+	// tests use them to run the dashboard without a terminal.
+	programOpts []tea.ProgramOption
+	// onProgram, when set, receives the dashboard program before it runs.
+	onProgram func(*tea.Program)
 }
 
 // target is a resolved pool: what the dashboard and the indexer open. Both
@@ -256,6 +261,7 @@ type env struct {
 type target struct {
 	name string
 	root string
+	logs string // logs folder; empty means <root>/logs
 	conf string
 	log  string // empty resolves it from root and conf
 }
@@ -341,7 +347,7 @@ func poolTarget(p config.Pool) (target, error) {
 	if conf == "" {
 		conf = config.GuessConf(logs)
 	}
-	return target{name: p.Name, root: filepath.Dir(logs), conf: conf, log: lp}, nil
+	return target{name: p.Name, root: filepath.Dir(logs), logs: logs, conf: conf, log: lp}, nil
 }
 
 // rotatedRe matches a rotated log name: <name>.log.YYYYMMDD[.N][.gz].
@@ -383,6 +389,7 @@ func (o options) explicit() bool { return o.root != "" || o.conf != "" || o.logP
 func (o options) override(t target) target {
 	if o.root != "" {
 		t.root = o.root
+		t.logs = ""
 		if o.logPath == "" {
 			t.log = ""
 		}
@@ -416,7 +423,6 @@ func detectTarget(o options, getenv func(string) string) (target, error) {
 // suggestLogs lists folders that look like a pool's logs, for the setup.
 func suggestLogs(getenv func(string) string) []string {
 	var out []string
-	seen := map[string]bool{}
 	var globs []string
 	if h := getenv("HOME"); h != "" {
 		globs = append(globs, filepath.Join(h, "*", "logs"))
@@ -425,10 +431,6 @@ func suggestLogs(getenv func(string) string) []string {
 	for _, g := range globs {
 		ms, _ := filepath.Glob(g)
 		for _, m := range ms {
-			if seen[m] {
-				continue
-			}
-			seen[m] = true
 			if _, err := config.FindLog(m); err == nil {
 				out = append(out, m)
 			}
@@ -515,7 +517,7 @@ func openLive(t target, caps termcap.Caps, background bool) (*app.App, func(), e
 		}
 	}
 	log.SetOutput(lg.Writer())
-	a, err := app.Open(app.Config{Root: t.root, Conf: t.conf, LogPath: t.log, Caps: caps, Log: lg, Background: background})
+	a, err := app.Open(app.Config{Root: t.root, LogsDir: t.logs, Conf: t.conf, LogPath: t.log, Caps: caps, Log: lg, Background: background})
 	if err != nil {
 		closeLog()
 		return nil, nil, err
@@ -574,7 +576,7 @@ func servicePool(t target, p config.Pool) app.ServicePool {
 	if comp == "" {
 		comp = config.CompressGzip
 	}
-	return app.ServicePool{Name: t.name, Root: t.root, Conf: t.conf, LogPath: t.log,
+	return app.ServicePool{Name: t.name, Root: t.root, LogsDir: t.logs, Conf: t.conf, LogPath: t.log,
 		Rotate: rot, Compress: comp, KeepDays: p.KeepDays}
 }
 
@@ -667,7 +669,7 @@ func runEnv(args []string, e env) int {
 	var (
 		prov    ui.Provider
 		live    *app.App
-		cleanup = func() {}
+		cleanup func()
 		poll    time.Duration
 	)
 	if o.demo {
@@ -710,7 +712,10 @@ func runEnv(args []string, e env) int {
 		return 0
 	}
 	m := ui.New(prov, ui.Options{Caps: caps, Motion: !o.reduceMotion, PollInterval: poll})
-	p := tea.NewProgram(m, termcap.ProgramOptions(caps, nil)...)
+	p := tea.NewProgram(m, append(termcap.ProgramOptions(caps, nil), e.programOpts...)...)
+	if e.onProgram != nil {
+		e.onProgram(p)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	if live != nil {
@@ -739,8 +744,11 @@ func isTerminal(f *os.File) bool {
 	return err == nil && st.Mode()&os.ModeCharDevice != 0
 }
 
+// osExit is os.Exit; tests replace it to run main.
+var osExit = os.Exit
+
 func main() {
-	os.Exit(runEnv(os.Args[1:], env{getenv: os.Getenv, stdin: os.Stdin, stdout: os.Stdout, stderr: os.Stderr,
+	osExit(runEnv(os.Args[1:], env{getenv: os.Getenv, stdin: os.Stdin, stdout: os.Stdout, stderr: os.Stderr,
 		tty: isTerminal(os.Stdin) && isTerminal(os.Stdout)}))
 }
 

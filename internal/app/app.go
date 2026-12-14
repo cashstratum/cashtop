@@ -46,7 +46,10 @@ import (
 // Config configures an App.
 type Config struct {
 	Root string // pool install directory
-	Conf string // pool configuration file; empty disables RPC and ZMQ
+	// LogsDir is the pool's logs folder (users/, pool/ and the sharelog
+	// height directories); empty means <Root>/logs.
+	LogsDir string
+	Conf    string // pool configuration file; empty disables RPC and ZMQ
 	// LogPath is the pool log to follow; empty resolves it from Root and
 	// Conf (see ResolveLogPath).
 	LogPath string
@@ -184,7 +187,7 @@ func Open(cfg Config) (*App, error) {
 		cfg.Log.Printf("log file %s does not exist; if the daemon runs with another -n, pass --log", a.logPath)
 	}
 
-	opt := poolindex.Options{Root: cfg.Root, LogPath: a.logPath, CacheDir: cfg.CacheDir,
+	opt := poolindex.Options{Root: cfg.Root, LogsDir: cfg.logsDir(), LogPath: a.logPath, CacheDir: cfg.CacheDir,
 		Memory: cfg.Memory, Tail: tail.Options{Poll: cfg.Poll}, Mode: cfg.Mode}
 	background := cfg.Background && !cfg.Memory && !cfg.Headless && cfg.Mode != poolindex.ModeReader
 	if background {
@@ -642,4 +645,12 @@ func (a *App) Flavour() poolfmt.Flavour {
 // files. a.mu must be held.
 func (a *App) syncFlavourLocked() {
 	poolfmt.SetLegacyVerbatim(a.btcPool || a.flav.Flavour() == poolfmt.FlavourCKPool)
+}
+
+// logsDir is the folder holding the users, pool and sharelog data.
+func (c Config) logsDir() string {
+	if c.LogsDir != "" {
+		return c.LogsDir
+	}
+	return filepath.Join(c.Root, "logs")
 }
