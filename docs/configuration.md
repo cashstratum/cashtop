@@ -10,7 +10,8 @@ In order of precedence:
 2. `$XDG_CONFIG_HOME/cashtop/cashtop.conf`;
 3. `~/.config/cashtop/cashtop.conf`.
 
-The cache lives in `$XDG_CACHE_HOME/cashtop` or `~/.cache/cashtop` (mode `0700`).
+The cache lives in `$XDG_CACHE_HOME/cashtop` or `~/.cache/cashtop` (mode `0700`), one `<hash>`
+folder per pool root. Diagnostics go to `cashtop.log` in that folder.
 
 ## Example
 
@@ -42,9 +43,16 @@ logs = /home/alice/cashstratum-prop/logs
 
 ## Opening pools
 
+`init`, `index`, `version` and `help` are reserved and cannot be pool names.
+
 - `cashtop` opens the `default` pool.
 - `cashtop <pool>` opens the named pool, for example `cashtop prop`.
 - `cashtop init` runs the setup again to add or update a pool.
+
+## Bypassing the config
+
+`--root`, `--conf` and `--log` given without a pool name bypass `cashtop.conf`: the pool is used
+exactly as the flags say, with no rotation settings (so `cashtop index --root X` never rotates).
 
 ## No config at all
 
@@ -66,6 +74,8 @@ and writes the config file.
 | `--ascii` | ASCII-only glyphs. |
 | `--no-color` | No colour. |
 | `--theme NAME` | `cashgreen` or `mono`. |
+| `--replay-last-block` | Replay the most recent block celebration. |
+| `--once` | With `index`: sync every pool once, run one maintenance pass, exit. |
 | `--version` | Print the version. |
 
 ## Safety

@@ -10,16 +10,30 @@ cashtop index --once   # sync once and exit
 
 ## What it gives you
 
-- With an indexer running, the dashboard opens as a reader in well under a second.
+- With an indexer running, the dashboard opens as a reader (about 0.02 s on a 200 MB fixture pool). A dashboard opened as a reader stays a reader.
 - Without one, the dashboard still draws immediately and catches up in the background.
 - For pools with `rotate = daily`, the indexer also performs [log rotation](rotation.md).
+
+## Output and exit codes
+
+One line per event goes to stderr, prefixed `cashtop index: pool=<name>`, so journald keeps a
+readable log. SIGINT and SIGTERM flush the caches before the process exits.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Stopped cleanly, or `--once` finished |
+| 1 | Every pool failed |
+| 2 | Nothing to index |
+
+Used with `--root`, `--conf` or `--log` and no pool name, `index` ignores `cashtop.conf`, so it
+never rotates (`cashtop index --root ~/ckpool` only keeps the cache warm).
 
 ## Who runs it
 
 Run it as the **same user** who runs the dashboard. The cache is in `~/.cache/cashtop` (mode
 `0700`), so another user would not share it.
 
-It needs read access to the logs folder. It needs write access only if rotation is on.
+It needs read access to the logs folder. It needs write access only if rotation is on or `keep_days` is above 0.
 
 ## systemd, system service
 

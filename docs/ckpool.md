@@ -16,7 +16,10 @@ CKPool does not log some data that CashStratum does, so these panels are hidden:
 - luck and round fields
 - worker disconnect history
 - solve index and finder effort
+- the finder column and the dashboard round table
 - sharelog history: upstream CKPool keeps only the last share per sharelog file
+
+The status bar shows `CKPool mode` when this applies.
 
 ## Sharelogs
 

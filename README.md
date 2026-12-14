@@ -2,13 +2,16 @@
 
 # cashtop
 
-**A terminal dashboard for CashStratum and CKPool mining pools.**<br>
-Opens instantly. Reads only your pool's files and a read-only node RPC. Never touches your pool.
+**The terminal dashboard for CashStratum and CKPool mining pools.**<br>
+Hashrate, round odds, workers, blocks and the live event feed, one keypress apart.<br>
+Opens in a blink. Reads your pool's logs and a read-only node RPC.
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 [![Go version](https://img.shields.io/github/go-mod/go-version/cashstratum/cashtop)](go.mod)
 [![Latest release](https://img.shields.io/github/v/release/cashstratum/cashtop)](https://github.com/cashstratum/cashtop/releases/latest)
 [![CI](https://github.com/cashstratum/cashtop/actions/workflows/ci.yml/badge.svg)](https://github.com/cashstratum/cashtop/actions/workflows/ci.yml)
+![Platforms](https://img.shields.io/badge/platforms-linux%20%7C%20macOS-lightgrey)
+![Pools](https://img.shields.io/badge/pools-CashStratum%20%7C%20CKPool-0AC18E)
 
 <img alt="cashtop dashboard: pool hashrate, round effort and odds, the Block Meter, best shares since the last block and recent blocks." src="assets/dashboard.webp" width="100%">
 
@@ -17,15 +20,45 @@ Opens instantly. Reads only your pool's files and a read-only node RPC. Never to
 ## Why cashtop
 
 - **Instant open.** An optional background indexer keeps a cache warm, so the dashboard opens as a
-  reader in well under a second, even on years of logs. Without it, the screen still draws
-  immediately and catches up in the background.
+  reader in a fraction of a second, even on years of logs. Without it, the screen still draws
+  immediately and catches up in the background (the footer reads `catching up · N MB behind`).
 - **CashStratum and CKPool.** The pool software is detected automatically. Panels that need
   CashStratum-only data are hidden on CKPool.
 - **Zero setup.** Run `cashtop`. It finds `~/cashstratum` or `~/ckpool`, or asks once for your logs
   folder.
-- **Safe on a production host.** cashtop reads log files and calls a read-only allowlist of node RPC
-  methods. It never writes inside your pool install and never calls a mutating RPC method.
+- **Safe on a production host.** By default cashtop only reads: your log files, plus a read-only
+  allowlist of node RPC methods. It never calls a mutating RPC method. The one opt-in exception is
+  `rotate = daily`: then the indexer renames and gzips rotated copies of the pool log in the logs
+  folder (and, if you set `keep_days` above 0, deletes rotated logs older than that). Nothing else in
+  your pool install is ever written.
 - **History survives rotation.** Rotated logs, including `.gz`, are read like any other log.
+
+## How it works
+
+```mermaid
+flowchart LR
+    pool["CashStratum / CKPool"] -->|writes| logs[("logs folder<br>.log, .log.YYYYMMDD, .gz")]
+    logs -->|reads| idx["cashtop index<br>(optional service)"]
+    idx -->|keeps warm| cache[("cache<br>~/.cache/cashtop")]
+    cache -->|reader| tui["cashtop<br>(TUI)"]
+    node["node RPC<br>(read-only)"] --> tui
+```
+
+The pool writes its logs as it always has. `cashtop index` reads them incrementally into a cache,
+and the dashboard opens that cache as a reader. If no indexer is running, the dashboard builds and
+refreshes the cache itself in the background. The cache is derived data and safe to delete.
+
+### Measured
+
+| Scenario | Time |
+|---|---|
+| Warm open, 200 MB fixture pool | about 0.01 s |
+| Open as a reader while the indexer runs, same pool | about 0.02 s |
+| Cold index of 560,000 log lines | about 4.4 s |
+
+For scale: on a production pool with 1.3 GB written over three idle days, the previous version
+(the cashtop bundled with CashStratum, which had no indexer) took 34 s to open and 0.27 s once
+warm. The numbers above are from one fixture and one machine; yours will differ.
 
 ## Quick start
 
@@ -111,9 +144,18 @@ terminal supports them. `--quiet` turns it off.
 | `cashtop index --once` | Syncs once and exits. |
 | `cashtop version`, `--version` | Prints the version. |
 
+`init`, `index`, `version` and `help` are reserved words, so a pool cannot have one of those names.
+`cashtop help` (or `--help`) prints the full usage.
+
 Flags: `--root DIR` (pool root), `--conf FILE` (pool configuration), `--log FILE` (pool log),
-`--demo[=showcase]`, `--notify auto|bell|osc9|osc777|off`, `--quiet`, `--reduce-motion`, `--ascii`,
-`--no-color`, `--theme cashgreen|mono`.
+`--demo[=showcase]`, `--notify auto|bell|osc9|osc777|off`, `--quiet`, `--reduce-motion`,
+`--replay-last-block`, `--ascii`, `--no-color`, `--theme cashgreen|mono`, `--once` (with `index`).
+Given without a pool name, `--root`, `--conf` and `--log` bypass `cashtop.conf`: the pool is
+opened (or indexed) exactly as those flags say, and no rotation settings apply.
+
+Exit codes: `cashtop` 0 on a clean quit, 2 if it cannot start (bad flag, no pool found, unreadable
+config); `cashtop init` 0, 1 if the setup fails, 2 if the config cannot be read; `cashtop index`
+0 on a clean stop or finished `--once`, 1 if every pool failed, 2 if there is nothing to index.
 
 Environment: `CASHTOP_CONFIG` (config path), `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`.
 
@@ -143,7 +185,7 @@ Full reference: [docs/configuration.md](docs/configuration.md).
 
 `cashtop index` runs in the background, indexes every pool in the config and keeps the cache in
 `~/.cache/cashtop` warm. Run it as **the same user** who runs the dashboard. It needs read access
-to the logs folder, and write access only if rotation is on.
+to the logs folder, and write access only if rotation is on or `keep_days` is above 0.
 
 ```sh
 sudo cp packaging/systemd/cashtop-index.service /etc/systemd/system/
@@ -162,19 +204,25 @@ systemctl --user enable --now cashtop-index
 ```
 
 The unit files ship in every release archive and under [`packaging/systemd`](packaging/systemd).
-More in [docs/indexer.md](docs/indexer.md).
+The indexer writes one line per event to stderr, prefixed `cashtop index: pool=<name>`, so
+`journalctl -u cashtop-index` reads well. On SIGINT or SIGTERM it flushes its caches before it
+exits. More in [docs/indexer.md](docs/indexer.md).
 
 ## Log rotation
 
 Set `rotate = daily` on a pool and the indexer rotates its log once a day:
 
-- renames `<name>.log` to `<name>.log.YYYYMMDD` (a collision gets `.N`);
+- renames `<name>.log` to `<name>.log.YYYYMMDD` (a collision gets `.N`, and `.gz` is added when
+  compressed);
 - gzips the old file after more than 65 seconds, once the pool has reopened its log (CKPool and
-  CashStratum reopen every 60 seconds);
-- never uses copytruncate, and refuses to act if `logrotate` already manages the file;
+  CashStratum reopen every 60 seconds); compression only happens with `rotate = daily`;
+- never uses copytruncate, and refuses to act if `logrotate` already manages the file (it scans
+  `/etc/logrotate.conf` and `/etc/logrotate.d`);
 - keeps rotated logs in the same folder, and cashtop reads them all, `.gz` included.
 
-`keep_days = 0` means cashtop never deletes anything. Details in [docs/rotation.md](docs/rotation.md).
+`keep_days = 0` means cashtop never deletes anything. With `keep_days` above 0 the indexer deletes
+rotated logs older than that many days (the live log is never touched). Details in
+[docs/rotation.md](docs/rotation.md).
 
 ## CashStratum and CKPool
 
@@ -190,9 +238,10 @@ Set `rotate = daily` on a pool and the indexer rotates its log once a day:
 | Solve index and finder effort | ✓ | — |
 | Sharelog history | ✓ | — |
 
-Upstream CKPool keeps only the last share per sharelog file, so share history needs CashStratum.
-Sharelogs on CKPool require starting `ckpool` with `-L`. BTC and BCH addresses are shown as the
-pool logs them. See [docs/ckpool.md](docs/ckpool.md).
+On CKPool the status bar reads `CKPool mode`, the finder column and the dashboard's round table
+are left out, and the panels above are hidden. Upstream CKPool keeps only the last share per
+sharelog file, so share history needs CashStratum. Sharelogs on CKPool require starting `ckpool`
+with `-L`. BTC and BCH addresses are shown as the pool logs them. See [docs/ckpool.md](docs/ckpool.md).
 
 ## Key bindings
 
@@ -220,24 +269,26 @@ pool logs them. See [docs/ckpool.md](docs/ckpool.md).
 
 cashtop has to read your logs once to build its cache. The screen draws immediately and fills in as
 it catches up. With `cashtop index` running, that work is already done and the dashboard opens as a
-reader in well under a second.
+reader. A dashboard opened as a reader stays a reader.
 
 </details>
 
 <details>
 <summary><strong>Where is the cache?</strong></summary>
 
-In `~/.cache/cashtop` (or under `$XDG_CACHE_HOME`), mode `0700`. It is derived data: delete it and
-cashtop rebuilds it from the logs.
+In `~/.cache/cashtop/<hash>` (or under `$XDG_CACHE_HOME`), one folder per pool root, mode `0700`.
+Diagnostics go to `cashtop.log` in that folder, never to your terminal. The cache is derived data:
+delete it and cashtop rebuilds it from the logs.
 
 </details>
 
 <details>
 <summary><strong>Is it safe on a production pool?</strong></summary>
 
-cashtop reads your log files and talks to the node only through a read-only RPC allowlist. It writes
-nothing inside the pool install. The one optional exception is log rotation, which you enable per
-pool with `rotate = daily` and which renames and compresses log files in the logs folder.
+By default cashtop only reads your log files and talks to the node through a read-only RPC
+allowlist. The one optional exception is log rotation, enabled per pool with `rotate = daily`: it
+renames and compresses rotated copies of the pool log in the logs folder and, if `keep_days` is
+above 0, deletes rotated logs older than that. It writes nothing else in the pool install.
 
 </details>
 
@@ -245,7 +296,7 @@ pool with `rotate = daily` and which renames and compresses log files in the log
 <summary><strong>What permissions does it need?</strong></summary>
 
 Read access to the logs folder (and to the pool conf if you use `conf =`). Write access to the logs
-folder only if rotation is on. Run the indexer as the same user as the dashboard.
+folder only if rotation is on or `keep_days` is above 0. Run the indexer as the same user as the dashboard.
 
 </details>
 
