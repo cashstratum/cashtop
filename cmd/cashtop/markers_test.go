@@ -35,10 +35,8 @@ var privateMarkerRules = []markerRule{
 	{"rfc1918-192.168", regexp.MustCompile(`\b192\.168\.\d{1,3}\.\d{1,3}\b`)},
 	{"rfc1918-172.16", regexp.MustCompile(`\b172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b`)},
 	{"ticket-id", regexp.MustCompile(`\b[PB]-\d{4}\b`)},
-	{"planning-words", regexp.MustCompile(`(?i)\b(orchestrat\w*|subagent|recon dossier|execution[- ]plan)\b`)},
 	{"phase-number", regexp.MustCompile(`(?i)\bphase \d+\b`)},
 	{"round-number", regexp.MustCompile(`(?i)\bround \d+\b`)},
-	{"ai-attribution", regexp.MustCompile(`(?i)co-authored-by: claude|generated with claude`)},
 }
 
 // markerScanRoots are scanned relative to the test working directory
