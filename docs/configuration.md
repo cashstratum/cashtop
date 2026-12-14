@@ -35,7 +35,7 @@ logs = /home/alice/cashstratum-prop/logs
 | Key | Where | Meaning |
 |---|---|---|
 | `default` | top level | Pool opened by plain `cashtop`. |
-| `logs` | pool | Folder holding the pool's logs. Required. |
+| `logs` | pool | Folder holding the pool's logs (any name). Required. |
 | `conf` | pool | Pool configuration file. Optional. The node RPC and ZMQ settings are read from it. |
 | `rotate` | pool | `off` (default) or `daily`. See [rotation](rotation.md). |
 | `compress` | pool | `gzip` or `none`. How rotated logs are stored. |

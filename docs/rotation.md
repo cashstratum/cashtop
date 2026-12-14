@@ -23,6 +23,12 @@ Rotation runs inside `cashtop index`, so the indexer needs write access to the l
 3. After more than 65 seconds, once the pool has reopened its log, the rotated file is gzipped
    (`compress = gzip`).
 
+Until the pool reopens its log, its writes still land in the renamed file. The indexer keeps
+reading that file to the end before it moves on, and it remembers where it was: if it stops or
+restarts in that window, the next start finishes the renamed file (plain or already gzipped)
+before anything else, so no line is lost or counted twice. A dashboard opened in that window
+notes that it is waiting for the pool to reopen the log.
+
 cashtop never uses copytruncate, and it refuses to rotate a file that `logrotate` already manages
 (it scans `/etc/logrotate.conf` and `/etc/logrotate.d`). Compression happens only with
 `rotate = daily`.
