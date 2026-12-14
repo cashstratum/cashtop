@@ -130,6 +130,28 @@ func New(path string, from *Cursor, opt Options) (*Tailer, error) {
 	return t, nil
 }
 
+// Follow creates a tailer for path that first reads f, an already open file
+// that may no longer be at path (a rotated-away log), from offset. f is read
+// like a file that was just renamed away: to its end, then drained for the
+// grace period once path holds a different file, so lines the writer still
+// appends to it are not lost. On success the tailer owns f; on error the
+// caller still does.
+func Follow(path string, f *os.File, offset int64, opt Options) (*Tailer, error) {
+	t, err := New(path, nil, opt)
+	if err != nil {
+		return nil, err
+	}
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if st.Size() < offset {
+		return nil, ErrCursorMismatch
+	}
+	t.cur = &source{f: f, ino: inodeOf(st), offset: offset, size: st.Size()}
+	return t, nil
+}
+
 // Close releases the open files.
 func (t *Tailer) Close() {
 	if t.cur != nil {
@@ -140,13 +162,19 @@ func (t *Tailer) Close() {
 }
 
 // Cursor describes the position in the file currently being followed.
+// While the path is missing after a rename, that is the file still being
+// drained.
 func (t *Tailer) Cursor() Cursor {
-	if t.cur == nil {
+	s := t.cur
+	if s == nil {
+		s = t.old
+	}
+	if s == nil {
 		return Cursor{}
 	}
-	c := Cursor{Inode: t.cur.ino, Offset: t.cur.offset, Size: t.cur.size}
-	c.HeadLen = min(int64(headBytes), t.cur.offset)
-	c.HeadSHA256 = headHash(t.cur.f, c.HeadLen)
+	c := Cursor{Inode: s.ino, Offset: s.offset, Size: s.size}
+	c.HeadLen = min(int64(headBytes), s.offset)
+	c.HeadSHA256 = headHash(s.f, c.HeadLen)
 	return c
 }
 
