@@ -41,7 +41,9 @@ const hashblockTopic = "hashblock"
 // should not hard-code as Frames[0].
 const hashFrameLen = 32
 
-const (
+// Reconnect backoff bounds. Variables rather than constants only so tests
+// can shrink them; production code never assigns them.
+var (
 	zmqInitialBackoff = 1 * time.Second
 	zmqMaxBackoff     = 30 * time.Second
 )

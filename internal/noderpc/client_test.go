@@ -81,12 +81,16 @@ func TestGetBlockHeader_ServerError(t *testing.T) {
 
 func TestGetBlockHeader_Timeout(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(3 * DefaultTimeout)
+		// Hold the response until the client gives up, so the test lasts
+		// one timeout and the server closes promptly.
+		// (The body is drained first so the server notices the disconnect.)
+		io.Copy(io.Discard, r.Body)
+		<-r.Context().Done()
 		w.Write([]byte(`{"result":{"height":1,"time":1},"error":null}`))
 	}))
 	defer srv.Close()
 
-	client := New(endpointFor(t, srv))
+	client := NewWithOptions(endpointFor(t, srv), 100*time.Millisecond, DefaultRequestID)
 	_, ok, err := client.GetBlockHeader(context.Background(), "deadbeef")
 	if ok || err == nil {
 		t.Fatalf("GetBlockHeader() = (ok=%v, err=%v), want (false, non-nil) on timeout", ok, err)
