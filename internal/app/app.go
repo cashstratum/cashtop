@@ -33,6 +33,7 @@ import (
 	"github.com/cashstratum/cashtop/internal/ckconf"
 	"github.com/cashstratum/cashtop/internal/events"
 	"github.com/cashstratum/cashtop/internal/feed"
+	"github.com/cashstratum/cashtop/internal/logset"
 	"github.com/cashstratum/cashtop/internal/poolfmt"
 	"github.com/cashstratum/cashtop/internal/poolindex"
 	"github.com/cashstratum/cashtop/internal/poolindex/tail"
@@ -184,7 +185,13 @@ func Open(cfg Config) (*App, error) {
 		bases: map[uint64]int64{}}
 
 	if _, err := os.Stat(a.logPath); os.IsNotExist(err) {
-		cfg.Log.Printf("log file %s does not exist; if the daemon runs with another -n, pass --log", a.logPath)
+		// Right after a rename rotation the live log is missing until the
+		// daemon reopens it; the rotated siblings show that is the case.
+		if rot, _ := logset.Rotated(a.logPath); len(rot) > 0 {
+			cfg.Log.Printf("waiting for the pool to reopen %s after rotation", a.logPath)
+		} else {
+			cfg.Log.Printf("log file %s does not exist; if the daemon runs with another -n, pass --log", a.logPath)
+		}
 	}
 
 	opt := poolindex.Options{Root: cfg.Root, LogsDir: cfg.logsDir(), LogPath: a.logPath, CacheDir: cfg.CacheDir,
