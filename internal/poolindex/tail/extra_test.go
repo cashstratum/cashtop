@@ -297,3 +297,251 @@ func TestInodeOfNonSyscallInfo(t *testing.T) {
 		t.Fatal("expected zero inode without syscall data")
 	}
 }
+
+func TestFollowStatErrorOnClosedFile(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "log")
+	if err := os.WriteFile(p, []byte("a\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	if _, err := Follow(p, f, 0, Options{}); err == nil {
+		t.Fatal("Follow on a closed file must report the stat error")
+	}
+}
+
+func TestRunSurvivesENOTDIR(t *testing.T) {
+	dir := t.TempDir()
+	sub := filepath.Join(dir, "sub")
+	if err := os.Mkdir(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(sub, "log")
+	if err := os.WriteFile(p, []byte("a\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tl, err := New(p, nil, Options{Poll: time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tl.Poll(func(Line) {}); err != nil {
+		t.Fatal(err)
+	}
+	// Turn the parent directory into a plain file so Stat fails with
+	// ENOTDIR, which Poll reports rather than treating as a missing log.
+	if err := os.RemoveAll(sub); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(sub, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	defer cancel()
+	if err := tl.Run(ctx, func(Line) {}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Run = %v, want deadline exceeded", err)
+	}
+}
+
+func TestDrainingFileTruncatedRestartsFromStart(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "log")
+	if err := os.WriteFile(p, []byte("one\ntwo\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tl, err := New(p, nil, Options{Drain: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	collect := func(l Line) { got = append(got, string(l.Text)) }
+	if err := tl.Poll(collect); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(p, p+".1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("new\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := tl.Poll(collect); err != nil {
+		t.Fatal(err)
+	}
+	if !tl.Draining() {
+		t.Fatal("rotated-away file should be draining")
+	}
+	if err := os.WriteFile(p+".1", []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := tl.Poll(collect); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"one", "two", "new", "x"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestCursorCarriesDrainPosition(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "log")
+	if err := os.WriteFile(p, []byte("one\ntwo\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tl, err := New(p, nil, Options{Drain: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tl.Close()
+	if err := tl.Poll(func(Line) {}); err != nil {
+		t.Fatal(err)
+	}
+	if d := tl.Cursor().Drain; d != (DrainPos{}) {
+		t.Fatalf("drain position without a rotation: %+v", d)
+	}
+	if err := os.Rename(p, p+".1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("new\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := tl.Poll(func(Line) {}); err != nil {
+		t.Fatal(err)
+	}
+	st, err := os.Stat(p + ".1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := tl.Cursor()
+	want := DrainPos{Inode: inodeOf(st), Offset: 8, HeadLen: 8}
+	f, err := os.Open(p + ".1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	want.HeadSHA256 = headHash(f, 8)
+	if c.Offset != 4 || c.Drain != want {
+		t.Fatalf("cursor %+v want drain %+v", c, want)
+	}
+}
+
+func TestAdoptDrainsAFileFromOffset(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "log")
+	old := p + ".1"
+	if err := os.WriteFile(old, []byte("seen\nlate\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("live\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := Cursor{Inode: inodeOf(st), Offset: 5, Size: 5, HeadLen: 5, HeadSHA256: headHash(f, 5)}
+	f.Close()
+	now := time.Unix(1000, 0)
+	tl, err := New(p, &c, Options{Drain: time.Minute, Now: func() time.Time { return now }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tl.Close()
+
+	short, err := os.Open(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tl.Adopt(short, 100); err != ErrCursorMismatch {
+		t.Fatalf("adopt past the end: %v", err)
+	}
+	short.Close()
+	closed, _ := os.Open(old)
+	closed.Close()
+	if err := tl.Adopt(closed, 0); err == nil {
+		t.Fatal("adopt of a closed file must report the stat error")
+	}
+
+	of, err := os.Open(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tl.Adopt(of, 5); err != nil {
+		t.Fatal(err)
+	}
+	if !tl.Draining() || tl.Cursor().Drain.Offset != 5 {
+		t.Fatalf("cursor %+v", tl.Cursor())
+	}
+	var got []string
+	collect := func(l Line) { got = append(got, l.Text) }
+	if err := tl.Poll(collect); err != nil {
+		t.Fatal(err)
+	}
+	f2, err := os.OpenFile(old, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f2.WriteString("later\n")
+	f2.Close()
+	now = now.Add(2 * time.Minute)
+	if err := tl.Poll(collect); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"late", "later"}; !reflect.DeepEqual(got, want) || tl.Draining() {
+		t.Fatalf("got %q draining %v", got, tl.Draining())
+	}
+}
+
+func TestRotatedAgainWhileDrainingFinishesOldFile(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "log")
+	if err := os.WriteFile(p, []byte("a\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tl, err := New(p, nil, Options{Drain: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tl.Close()
+	var got []string
+	collect := func(l Line) { got = append(got, l.Text) }
+	if err := tl.Poll(collect); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(p, p+".1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("b\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := tl.Poll(collect); err != nil {
+		t.Fatal(err)
+	}
+	// A late line lands on the first file, then a second rotation happens
+	// before the next poll.
+	f, err := os.OpenFile(p+".1", os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.WriteString("a2\n")
+	f.Close()
+	if err := os.Rename(p, p+".2"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("c\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := tl.Poll(collect); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"a", "b", "a2", "c"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}

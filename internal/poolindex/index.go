@@ -306,12 +306,16 @@ func (ix *Index) openLog(reason string) (string, error) {
 		tl, err := tail.New(ix.opt.LogPath, &c, ix.opt.Tail)
 		if err == nil {
 			ix.tl = tl
+			ix.resumeDrain(c.Drain)
 			return reason, nil
 		}
 		if err != tail.ErrCursorMismatch {
 			return reason, err
 		}
 		ok, why, err := ix.resumeRotated(c)
+		if ok && err == nil {
+			ix.resumeDrain(c.Drain)
+		}
 		if ok || err != nil {
 			return reason, err
 		}
@@ -351,6 +355,62 @@ func (ix *Index) resumeRotated(c tail.Cursor) (ok bool, why string, err error) {
 		ix.info.Resumed = ms[i].Name
 	}
 	return ok, "", err
+}
+
+// resumeDrain picks up the renamed-away file the previous run was still
+// draining when it stopped, so lines the pool wrote to it after the cursor
+// was saved are not lost. A plain file goes back to the tailer, which keeps
+// draining it for the grace period; a compressed one is complete and is
+// read to its end now. A file that cannot be found is noted and skipped:
+// a rescan could not recover its lines either.
+func (ix *Index) resumeDrain(d tail.DrainPos) {
+	if d == (tail.DrainPos{}) || ix.tl == nil {
+		return
+	}
+	ms, err := logset.Rotated(ix.opt.LogPath)
+	i := -1
+	if err == nil {
+		i = logset.Find(ms, d.Inode, d.HeadLen, d.HeadSHA256, d.Offset)
+	}
+	if i < 0 {
+		ix.noteDrainErr("is not among the rotated logs")
+		return
+	}
+	m := ms[i]
+	if !m.Gzip {
+		f, err := os.Open(m.Path)
+		if err == nil {
+			if ix.tl.Adopt(f, d.Offset) == nil {
+				return
+			}
+			f.Close()
+			ix.noteDrainErr("(" + m.Name + ") is shorter than the cursor")
+			return
+		}
+		// Compressed between the listing and now.
+		m.Gzip, m.Path = true, m.Path+".gz"
+	}
+	rc, err := m.Open()
+	if err == nil {
+		var n int64
+		n, err = io.CopyN(io.Discard, rc, d.Offset)
+		if err == nil && n != d.Offset {
+			err = io.ErrUnexpectedEOF
+		}
+		if err == nil {
+			_, err = ix.feed(rc, d.Offset, d.Inode)
+		}
+		rc.Close()
+	}
+	ix.noteReadErr(m, err)
+}
+
+func (ix *Index) noteDrainErr(why string) {
+	msg := "log being drained when the cursor was saved " + why
+	if ix.readErr != "" {
+		msg = ix.readErr + "; " + msg
+	}
+	ix.readErr = msg
 }
 
 // readSet applies the rotated members ms[i:] in order, the first from
@@ -621,8 +681,13 @@ func (ix *Index) syncLocked(full bool) error {
 	if c := ix.tl.Cursor(); c.Inode != 0 {
 		// A held first chunk has not been applied yet; a restart must
 		// read it again. Its offset only means something in its own file.
-		if off, ok := ix.join.Pending(); ok && ix.feedIno == c.Inode && off < c.Offset {
-			c.Offset = off
+		if off, ok := ix.join.Pending(); ok {
+			switch {
+			case ix.feedIno == c.Inode && off < c.Offset:
+				c.Offset = off
+			case c.Drain.Inode != 0 && ix.feedIno == c.Drain.Inode && off < c.Drain.Offset && off >= c.Drain.HeadLen:
+				c.Drain.Offset = off
+			}
 		}
 		ix.st.Cursor = c
 	}
