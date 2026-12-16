@@ -3,8 +3,7 @@
 <img alt="cashtop" src="assets/banner.webp" width="100%">
 
 <p>
-<b>The terminal dashboard for CashStratum and CKPool mining pools.</b><br>
-Hashrate, round odds, workers, blocks and the live event feed, one keypress apart.<br>
+<b>Hashrate, round odds, workers, blocks and the live event feed, one keypress apart.</b><br>
 Opens in a blink. Reads your pool's logs and a read-only node RPC.
 </p>
 
