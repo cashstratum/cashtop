@@ -1,17 +1,33 @@
 <div align="center">
 
-# cashtop
+<img alt="cashtop" src="assets/banner.webp" width="100%">
 
-**The terminal dashboard for CashStratum and CKPool mining pools.**<br>
+<p>
+<b>The terminal dashboard for CashStratum and CKPool mining pools.</b><br>
 Hashrate, round odds, workers, blocks and the live event feed, one keypress apart.<br>
 Opens in a blink. Reads your pool's logs and a read-only node RPC.
+</p>
 
-[![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
-[![Go version](https://img.shields.io/github/go-mod/go-version/cashstratum/cashtop)](go.mod)
-[![Latest release](https://img.shields.io/github/v/release/cashstratum/cashtop)](https://github.com/cashstratum/cashtop/releases/latest)
-[![CI](https://github.com/cashstratum/cashtop/actions/workflows/ci.yml/badge.svg)](https://github.com/cashstratum/cashtop/actions/workflows/ci.yml)
-![Platforms](https://img.shields.io/badge/platforms-linux%20%7C%20macOS-lightgrey)
-![Pools](https://img.shields.io/badge/pools-CashStratum%20%7C%20CKPool-0AC18E)
+<p>
+<a href="https://github.com/cashstratum/cashtop/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/cashstratum/cashtop?sort=semver&display_name=tag&color=0AC18E&style=flat-square"></a>
+<a href="https://github.com/cashstratum/cashtop/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/cashstratum/cashtop/ci.yml?branch=main&label=CI&style=flat-square"></a>
+<a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/cashstratum/cashtop?color=00ADD8&style=flat-square"></a>
+<a href="https://pkg.go.dev/github.com/cashstratum/cashtop/v2"><img alt="Go Reference" src="https://img.shields.io/badge/go.dev-reference-007D9C?logo=go&logoColor=white&style=flat-square"></a>
+<a href="#install"><img alt="Platforms: Linux and macOS" src="https://img.shields.io/badge/platforms-linux%20%7C%20macOS-555?style=flat-square"></a>
+<a href="https://github.com/cashstratum/cashtop/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/cashstratum/cashtop/total?color=0AC18E&style=flat-square"></a>
+<a href="LICENSE"><img alt="License: GPLv3" src="https://img.shields.io/badge/license-GPLv3-0AC18E?style=flat-square"></a>
+</p>
+
+<p>
+<a href="#install">Install</a> ·
+<a href="#quick-start">Quick start</a> ·
+<a href="#features">Features</a> ·
+<a href="#configuration">Configuration</a> ·
+<a href="#log-rotation">Rotation</a> ·
+<a href="#cashstratum-and-ckpool">CKPool</a> ·
+<a href="#faq">FAQ</a> ·
+<a href="#support-the-project">Donate</a>
+</p>
 
 <img alt="cashtop dashboard: pool hashrate, round effort and odds, the Block Meter, best shares since the last block and recent blocks." src="assets/dashboard.webp" width="100%">
 
@@ -32,6 +48,153 @@ Opens in a blink. Reads your pool's logs and a read-only node RPC.
   folder (and, if you set `keep_days` above 0, deletes rotated logs older than that). Nothing else in
   your pool install is ever written.
 - **History survives rotation.** Rotated logs, including `.gz`, are read like any other log.
+
+## Install
+
+The install script fetches the latest release for your platform:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cashstratum/cashtop/main/install.sh | sh
+```
+
+Pin a version with `CASHTOP_VERSION`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cashstratum/cashtop/main/install.sh | CASHTOP_VERSION=v2.0.0 sh
+```
+
+Prefer another route? Pick one:
+
+<details>
+<summary><b>Prebuilt binary</b></summary>
+
+Download `cashtop_<version>_<os>_<arch>.tar.gz` for Linux or macOS (amd64 or arm64) from the
+[releases page](https://github.com/cashstratum/cashtop/releases/latest), check it against
+`checksums.txt`, and put the `cashtop` binary on your `PATH`.
+
+</details>
+
+<details>
+<summary><b>go install</b></summary>
+
+```sh
+go install github.com/cashstratum/cashtop/v2/cmd/cashtop@latest
+```
+
+Needs the Go version in [`go.mod`](go.mod).
+
+</details>
+
+<details>
+<summary><b>From source</b></summary>
+
+```sh
+git clone https://github.com/cashstratum/cashtop
+cd cashtop
+go build -ldflags="-s -w" -o cashtop ./cmd/cashtop
+go test ./...
+```
+
+Needs the Go version in [`go.mod`](go.mod).
+
+</details>
+
+<details>
+<summary><b>systemd indexer</b></summary>
+
+Run `cashtop index` as a service so every open is instant. As a system service:
+
+```sh
+sudo cp packaging/systemd/cashtop-index.service /etc/systemd/system/
+sudo editor /etc/systemd/system/cashtop-index.service   # set User=
+sudo systemctl daemon-reload
+sudo systemctl enable --now cashtop-index
+```
+
+Or as a user service, no root needed:
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp packaging/systemd/cashtop-index.user.service ~/.config/systemd/user/cashtop-index.service
+systemctl --user daemon-reload
+systemctl --user enable --now cashtop-index
+```
+
+The unit files ship in every release archive and under [`packaging/systemd`](packaging/systemd).
+See [The indexer](#the-indexer) for what it needs and how it logs.
+
+</details>
+
+## Quick start
+
+```sh
+cashtop
+```
+
+### Try it without a pool
+
+```sh
+cashtop --demo=showcase
+```
+
+Demo mode generates synthetic data for a busy sample pool. `--demo` alone gives a smaller one.
+
+### First run
+
+With no `cashtop.conf`, cashtop looks for a pool in `~/cashstratum` and `~/ckpool` (and honours
+`--root`, `--conf` and `--log`). If it finds nothing and a terminal is attached, a one-time setup
+asks for your logs folder and writes `~/.config/cashtop/cashtop.conf`. Run `cashtop init` later to
+add or update a pool.
+
+> [!TIP]
+> Run `cashtop index` as a service (see [The indexer](#the-indexer)) and every open is instant.
+
+## Features
+
+The five tabs are **Dashboard**, **Workers**, **Blocks**, **Feed** and **Network**. Press `1` to `5`
+to jump to one, `?` for help.
+
+**Dashboard** (shown above). Pool hashrate, round effort and odds, time since the last network
+block, the difficulty change, the Block Meter (best share against network difficulty) and the best
+shares since the last block.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Workers.</b> Rig types, and live, stale and idle state.<br><br>
+      <img alt="Workers tab with rig types and live or stale state" src="assets/workers.webp" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>Address view.</b> <kbd>enter</kbd> on a worker shows per-address round work.<br><br>
+      <img alt="Address view with per-address round work and shares" src="assets/address.webp" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Blocks.</b> Block history with effort, confirmations and reward.<br><br>
+      <img alt="Blocks tab with effort, confirmations and rewards" src="assets/blocks.webp" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>Sharelog drill-down.</b> <kbd>enter</kbd> on a block opens the shares for that height, with the winning share highlighted.<br><br>
+      <img alt="Sharelog drill-down for a solved height with the winning share" src="assets/drilldown.webp" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Feed.</b> The pool's event stream in a scrollable, filtered pane.<br><br>
+      <img alt="Feed tab with the filtered pool event stream" src="assets/feed.webp" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <b>Network.</b> Node and chain state from the node's read-only RPC.<br><br>
+      <img alt="Network tab" src="assets/network.webp" width="100%">
+    </td>
+  </tr>
+</table>
+
+**Block found.** A full-screen celebration, the terminal bell and desktop notifications where your
+terminal supports them. `--quiet` turns it off.
+
+<img alt="Block-found celebration" src="assets/celebration.webp" width="100%">
 
 ## How it works
 
@@ -60,79 +223,6 @@ For scale: on a production pool with 1.3 GB written over three idle days, the pr
 (the cashtop bundled with CashStratum, which had no indexer) took 34 s to open and 0.27 s once
 warm. The numbers above are from one fixture and one machine; yours will differ.
 
-## Quick start
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/cashstratum/cashtop/main/install.sh | sh
-cashtop
-```
-
-Other ways to install:
-
-<details>
-<summary><strong>Go toolchain</strong></summary>
-
-```sh
-go install github.com/cashstratum/cashtop/v2/cmd/cashtop@latest
-```
-
-</details>
-
-<details>
-<summary><strong>Prebuilt binaries</strong></summary>
-
-Download `cashtop_<version>_<os>_<arch>.tar.gz` for Linux or macOS (amd64 or arm64) from the
-[releases page](https://github.com/cashstratum/cashtop/releases/latest), check it against
-`checksums.txt`, and put the `cashtop` binary on your `PATH`.
-
-</details>
-
-<details>
-<summary><strong>Pin a version with the install script</strong></summary>
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/cashstratum/cashtop/main/install.sh | CASHTOP_VERSION=v2.0.0 sh
-```
-
-</details>
-
-### Try it without a pool
-
-```sh
-cashtop --demo=showcase
-```
-
-Demo mode generates synthetic data for a busy sample pool. `--demo` alone gives a smaller one.
-
-### First run
-
-With no `cashtop.conf`, cashtop looks for a pool in `~/cashstratum` and `~/ckpool` (and honours
-`--root`, `--conf` and `--log`). If it finds nothing and a terminal is attached, a one-time setup
-asks for your logs folder and writes `~/.config/cashtop/cashtop.conf`. Run `cashtop init` later to
-add or update a pool.
-
-> [!TIP]
-> Run `cashtop index` as a service (see [The indexer](#the-indexer)) and every open is instant.
-
-## A tour
-
-The five tabs are **Dashboard**, **Workers**, **Blocks**, **Feed** and **Network**. Press `1` to `5`
-to jump to one, `?` for help.
-
-| | |
-|---|---|
-| **Dashboard.** Pool hashrate, round effort and odds, time since the last network block, the difficulty change, the Block Meter (best share against network difficulty) and the best shares since the last block. | **Workers.** Rig types, live, stale and idle state, and per-address round work. |
-| <img alt="Workers tab with rig types and live or stale state" src="assets/workers.webp" width="100%"> | <img alt="Address view with per-address round work and shares" src="assets/address.webp" width="100%"> |
-| **Blocks.** Block history with effort, confirmations and reward. | **Sharelog drill-down.** Enter on a block opens the shares for that height, with the winning share highlighted. |
-| <img alt="Blocks tab with effort, confirmations and rewards" src="assets/blocks.webp" width="100%"> | <img alt="Sharelog drill-down for a solved height with the winning share" src="assets/drilldown.webp" width="100%"> |
-| **Network.** Node and chain state from the node's read-only RPC. | **Feed.** The pool's event stream in a scrollable, filtered pane. |
-| <img alt="Network tab" src="assets/network.webp" width="100%"> | <img alt="Feed tab with the filtered pool event stream" src="assets/feed.webp" width="100%"> |
-
-**Block found.** A full-screen celebration, the terminal bell and desktop notifications where your
-terminal supports them. `--quiet` turns it off.
-
-<img alt="Block-found celebration" src="assets/celebration.webp" width="100%">
-
 ## Usage
 
 | Command | What it does |
@@ -158,6 +248,25 @@ config); `cashtop init` 0, 1 if the setup fails, 2 if the config cannot be read;
 0 on a clean stop or finished `--once`, 1 if every pool failed, 2 if there is nothing to index.
 
 Environment: `CASHTOP_CONFIG` (config path), `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`.
+
+### Key bindings
+
+| Key | Action |
+|---|---|
+| `1` `2` `3` `4` `5` | Dashboard, Workers, Blocks, Feed, Network |
+| `tab`, `l`, `→` / `shift+tab`, `h`, `←` | Next / previous tab |
+| `j` `k`, `↓` `↑` | Move selection or scroll |
+| `pgdn` `pgup` | Move by ten |
+| `g` `G`, `home` `end` | First / last (Feed: `G` follows new events) |
+| `enter` | Dashboard: miner view of the picked row. Workers: address view. Blocks: sharelog for the height |
+| `o` | Workers: show or hide workers that are off |
+| `r` | Feed: toggle share rain |
+| `/` | Search a height, an address or a worker name |
+| `:` | Command: `test-celebrate` replays the newest block, `q` quits |
+| `esc`, `backspace` | Close search, help or a detail view |
+| `ctrl+l` | Redraw the screen |
+| `?` | Help |
+| `q`, `ctrl+c` | Quit |
 
 ## Configuration
 
@@ -187,23 +296,10 @@ Full reference: [docs/configuration.md](docs/configuration.md).
 `~/.cache/cashtop` warm. Run it as **the same user** who runs the dashboard. It needs read access
 to the logs folder, and write access only if rotation is on or `keep_days` is above 0.
 
-```sh
-sudo cp packaging/systemd/cashtop-index.service /etc/systemd/system/
-sudo editor /etc/systemd/system/cashtop-index.service   # set User=
-sudo systemctl daemon-reload
-sudo systemctl enable --now cashtop-index
-```
+Install it as a system or user service with the units in [`packaging/systemd`](packaging/systemd)
+(they also ship in every release archive); the commands are under
+[Install › systemd indexer](#install).
 
-Or as a user service, no root needed:
-
-```sh
-mkdir -p ~/.config/systemd/user
-cp packaging/systemd/cashtop-index.user.service ~/.config/systemd/user/cashtop-index.service
-systemctl --user daemon-reload
-systemctl --user enable --now cashtop-index
-```
-
-The unit files ship in every release archive and under [`packaging/systemd`](packaging/systemd).
 The indexer writes one line per event to stderr, prefixed `cashtop index: pool=<name>`, so
 `journalctl -u cashtop-index` reads well. On SIGINT or SIGTERM it flushes its caches before it
 exits. More in [docs/indexer.md](docs/indexer.md).
@@ -243,29 +339,10 @@ are left out, and the panels above are hidden. Upstream CKPool keeps only the la
 sharelog file, so share history needs CashStratum. Sharelogs on CKPool require starting `ckpool`
 with `-L`. BTC and BCH addresses are shown as the pool logs them. See [docs/ckpool.md](docs/ckpool.md).
 
-## Key bindings
-
-| Key | Action |
-|---|---|
-| `1` `2` `3` `4` `5` | Dashboard, Workers, Blocks, Feed, Network |
-| `tab`, `l`, `→` / `shift+tab`, `h`, `←` | Next / previous tab |
-| `j` `k`, `↓` `↑` | Move selection or scroll |
-| `pgdn` `pgup` | Move by ten |
-| `g` `G`, `home` `end` | First / last (Feed: `G` follows new events) |
-| `enter` | Dashboard: miner view of the picked row. Workers: address view. Blocks: sharelog for the height |
-| `o` | Workers: show or hide workers that are off |
-| `r` | Feed: toggle share rain |
-| `/` | Search a height, an address or a worker name |
-| `:` | Command: `test-celebrate` replays the newest block, `q` quits |
-| `esc`, `backspace` | Close search, help or a detail view |
-| `ctrl+l` | Redraw the screen |
-| `?` | Help |
-| `q`, `ctrl+c` | Quit |
-
 ## FAQ
 
 <details>
-<summary><strong>Why is the first open slow without the indexer?</strong></summary>
+<summary><b>Why is the first open slow without the indexer?</b></summary>
 
 cashtop has to read your logs once to build its cache. The screen draws immediately and fills in as
 it catches up. With `cashtop index` running, that work is already done and the dashboard opens as a
@@ -274,7 +351,7 @@ reader. A dashboard opened as a reader stays a reader.
 </details>
 
 <details>
-<summary><strong>Where is the cache?</strong></summary>
+<summary><b>Where is the cache?</b></summary>
 
 In `~/.cache/cashtop/<hash>` (or under `$XDG_CACHE_HOME`), one folder per pool root, mode `0700`.
 Diagnostics go to `cashtop.log` in that folder, never to your terminal. The cache is derived data:
@@ -283,7 +360,7 @@ delete it and cashtop rebuilds it from the logs.
 </details>
 
 <details>
-<summary><strong>Is it safe on a production pool?</strong></summary>
+<summary><b>Is it safe on a production pool?</b></summary>
 
 By default cashtop only reads your log files and talks to the node through a read-only RPC
 allowlist. The one optional exception is log rotation, enabled per pool with `rotate = daily`: it
@@ -293,7 +370,7 @@ above 0, deletes rotated logs older than that. It writes nothing else in the poo
 </details>
 
 <details>
-<summary><strong>What permissions does it need?</strong></summary>
+<summary><b>What permissions does it need?</b></summary>
 
 Read access to the logs folder (and to the pool conf if you use `conf =`). Write access to the logs
 folder only if rotation is on or `keep_days` is above 0. Run the indexer as the same user as the dashboard.
@@ -301,23 +378,12 @@ folder only if rotation is on or `keep_days` is above 0. Run the indexer as the 
 </details>
 
 <details>
-<summary><strong>Why are some panels missing on my pool?</strong></summary>
+<summary><b>Why are some panels missing on my pool?</b></summary>
 
 You are probably running CKPool, which does not log the data those panels need. See the
 [feature matrix](#cashstratum-and-ckpool).
 
 </details>
-
-## Build from source
-
-```sh
-git clone https://github.com/cashstratum/cashtop
-cd cashtop
-go build -ldflags="-s -w" -o cashtop ./cmd/cashtop
-go test ./...
-```
-
-Needs the Go version in [`go.mod`](go.mod).
 
 ## Contributing
 
